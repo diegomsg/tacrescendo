@@ -150,7 +150,6 @@ who_curves <- list(
     reference_url = src$reference_url,
     methods_url = src$methods_url,
     indicator_pages = src$indicator_pages,
-    generated = format(Sys.Date()),
     age_days = c(0L, 1856L),
     length_height_cutoff_days = src$length_height_cutoff_days %||% 731L,
     days_per_month = src$expected$days_per_month %||% (365.25 / 12),

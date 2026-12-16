@@ -231,9 +231,11 @@ Executa mensalmente, sob demanda e em mudanças em `data-raw/`:
 
 1. baixa as planilhas públicas da OMS e valida checksums SHA-256 versionados em
    `data-raw/sources.yml`;
-2. regenera `inst/extdata/who_curves_0_60m.rds`;
+2. regenera `inst/extdata/who_curves_0_60m.rds` de forma determinística (o
+   mesmo conjunto de planilhas produz sempre o mesmo arquivo);
 3. roda os testes de dados/matemática/validação;
-4. abre um Pull Request apenas se os artefatos mudarem.
+4. faz commit e push automático dos artefatos somente se eles mudarem —
+   o que dispara o deploy do site atualizado.
 
 ---
 
@@ -310,10 +312,10 @@ dados silenciosamente), conforme referência OMS/`igrowup`:
 
 ## Atualizando os dados
 
-O workflow `update-data.yml` roda o pipeline e abre um Pull Request somente se
-algum artefato mudar. Se a OMS publicar uma revisão das planilhas, o checksum
-falhará de forma explícita — isso é intencional para garantir revisão humana.
-Após inspecionar as novas planilhas:
+O workflow `update-data.yml` roda o pipeline e comita automaticamente os
+artefatos somente se algum deles mudar. Se a OMS publicar uma revisão das
+planilhas, o checksum falhará de forma explícita — isso é intencional para
+garantir revisão humana. Após inspecionar as novas planilhas:
 
 ```bash
 TACRESCENDO_UPDATE_CHECKSUMS=true Rscript data-raw/build_who_lms.R
@@ -330,7 +332,7 @@ Confira o diff de `data-raw/sources.yml` (novos checksums) e de
 ```text
 tacrescendo/
 ├── .github/workflows/
-│   ├── update-data.yml         # Valida fontes públicas e regenera dados (abre PR)
+│   ├── update-data.yml         # Valida fontes públicas e regenera dados (commit automático)
 │   └── deploy-shinylive.yml    # Testa, exporta com Shinylive e publica no Pages
 ├── data-raw/
 │   ├── sources.yml             # URLs oficiais, checksums SHA-256 e limites de Z
