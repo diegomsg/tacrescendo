@@ -4,7 +4,10 @@
 \alias{sex_choices}
 \title{Opções de sexo para a curva de referência}
 \usage{
-sex_choices()
+sex_choices(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Vetor nomeado para \code{radioButtons}/\code{selectInput}.

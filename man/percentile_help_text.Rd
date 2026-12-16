@@ -4,10 +4,13 @@
 \alias{percentile_help_text}
 \title{Explicação sobre percentis e escore-Z}
 \usage{
-percentile_help_text()
+percentile_help_text(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
-Texto em português.
+Texto no idioma escolhido.
 }
 \description{
 Explicação sobre percentis e escore-Z

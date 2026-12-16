@@ -4,10 +4,12 @@
 \alias{draft_from_csv}
 \title{Lê um rascunho exportado em CSV}
 \usage{
-draft_from_csv(path)
+draft_from_csv(path, lang = "pt-BR")
 }
 \arguments{
 \item{path}{Caminho do arquivo CSV.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista com \code{profile} e \code{rows} (linhas vazias são descartadas).

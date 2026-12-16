@@ -4,13 +4,15 @@
 \alias{format_z}
 \title{Formata escore-Z para exibição}
 \usage{
-format_z(z)
+format_z(z, lang = "pt-BR")
 }
 \arguments{
 \item{z}{Escore-Z.}
+
+\item{lang}{Código de idioma.}
 }
 \value{
-Texto com sinal e duas casas decimais (ex.: \code{"+0,12"}).
+Texto com sinal e duas casas decimais (ex.: \code{"+0,12"}, \code{"+0.12"}).
 }
 \description{
 Formata escore-Z para exibição

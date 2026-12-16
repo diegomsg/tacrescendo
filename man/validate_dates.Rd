@@ -4,7 +4,7 @@
 \alias{validate_dates}
 \title{Valida a coerência temporal entre nascimento e medição}
 \usage{
-validate_dates(dob, measure_date, today = Sys.Date())
+validate_dates(dob, measure_date, today = Sys.Date(), lang = "pt-BR")
 }
 \arguments{
 \item{dob}{Data de nascimento.}
@@ -12,6 +12,8 @@ validate_dates(dob, measure_date, today = Sys.Date())
 \item{measure_date}{Data da medição.}
 
 \item{today}{Data de referência para checar datas futuras.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista de validação (\code{ok}, \code{level}, \code{messages}).

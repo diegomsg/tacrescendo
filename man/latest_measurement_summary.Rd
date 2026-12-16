@@ -4,12 +4,14 @@
 \alias{latest_measurement_summary}
 \title{Resumo textual da última medição válida para a métrica escolhida}
 \usage{
-latest_measurement_summary(prepared, metric)
+latest_measurement_summary(prepared, metric, lang = "pt-BR")
 }
 \arguments{
 \item{prepared}{Tabela retornada por \code{\link[=prepare_measurements]{prepare_measurements()}}.}
 
 \item{metric}{Métrica selecionada.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista com \code{text} e metadados da última medição, ou \code{NULL} se não

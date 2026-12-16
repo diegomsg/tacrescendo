@@ -9,7 +9,8 @@ growth_plot_data(
   prepared = NULL,
   sex,
   metric,
-  window = c("0-2", "0-5")
+  window = c("0-2", "0-5"),
+  lang = "pt-BR"
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ growth_plot_data(
 \item{metric}{\code{"weight"}, \code{"length_height"} ou \code{"bmi"}.}
 
 \item{window}{Janela etária: \code{"0-2"} (0 a 24 meses) ou \code{"0-5"} (0 a 60 meses).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista com \code{curves}, \code{points} e metadados do gráfico.

@@ -4,7 +4,7 @@
 \alias{format_num_pt}
 \title{Formata número no padrão brasileiro (vírgula decimal)}
 \usage{
-format_num_pt(x, digits = 1, sign = FALSE)
+format_num_pt(x, digits = 1, sign = FALSE, lang = "pt-BR")
 }
 \arguments{
 \item{x}{Valor numérico (vetorizado).}
@@ -12,6 +12,9 @@ format_num_pt(x, digits = 1, sign = FALSE)
 \item{digits}{Casas decimais.}
 
 \item{sign}{Se \code{TRUE}, prefixa \code{+} em valores positivos.}
+
+\item{lang}{Código de idioma (decidir separador decimal: \code{.} em \code{en-US},
+\verb{,} nos demais).}
 }
 \value{
 Vetor de texto; \code{"—"} para \code{NA}/não finitos.

@@ -1,7 +1,7 @@
 # mod_profile.R --------------------------------------------------------------
 # Módulo 1 — Perfil básico: sexo biológico da curva e data de nascimento
-# opcional. Retorna um reativo com os valores normalizados e uma função para
-# restaurar o perfil a partir de um rascunho.
+# opcional. Retorna um reativo com os valores normalizados e funções para
+# restaurar o perfil a partir de um rascunho. Textos traduzidos via [tr()].
 
 #' UI do perfil básico
 #' @param id Identificador do módulo.
@@ -12,36 +12,35 @@ mod_profile_ui <- function(id) {
   bslib::layout_columns(
     col_widths = c(4, 5, 3),
     shiny::radioButtons(
-      ns("sex"), "Sexo biol\u00f3gico da curva de refer\u00eancia",
+      ns("sex"), tr("profile.sex_label"),
       choices = sex_choices(), selected = "boys", inline = TRUE
     ),
     htmltools::div(
       shiny::checkboxInput(
-        ns("no_dob"), "N\u00e3o sei a data de nascimento", value = FALSE
+        ns("no_dob"), tr("profile.no_dob"), value = FALSE
       ),
       shiny::conditionalPanel(
         condition = "!input.no_dob",
         ns = ns,
-        date_native_input(ns("dob"), "Data de nascimento")
+        date_native_input(
+          ns("dob"), tr("profile.dob_label"),
+          label_id = ns("dob_label")
+        )
       )
     ),
-    htmltools::p(
-      class = "tcr-help",
-      paste(
-        "A data de nascimento permite calcular a idade automaticamente.",
-        "Se voc\u00ea n\u00e3o souber, marque a op\u00e7\u00e3o ao lado e informe",
-        "a idade em cada medi\u00e7\u00e3o."
-      )
-    )
+    shiny::uiOutput(ns("profile_help"))
   )
 }
 
 #' Server do perfil básico
 #' @param id Identificador do módulo.
+#' @param lang Reativo com o código de idioma atual.
 #' @return Lista com `values` (reativo com sexo, data de nascimento e modo de
 #'   idade) e `set_profile()` (restaura o perfil a partir de um rascunho).
 #' @noRd
-mod_profile_server <- function(id) {
+mod_profile_server <- function(id, lang = NULL) {
+  lang_fn <- if (is.null(lang)) function() "pt-BR" else lang
+
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -64,6 +63,31 @@ mod_profile_server <- function(id) {
     shiny::observe({
       session$sendCustomMessage(
         "tcr_mode", list(use_dates = isTRUE(values()$use_dates))
+      )
+    })
+
+    output$profile_help <- shiny::renderUI({
+      htmltools::p(class = "tcr-help", tr("profile.help", lang_fn()))
+    })
+
+    # Traduz rótulos/opções quando o idioma muda, preservando a seleção atual
+    shiny::observe({
+      l <- normalize_lang(lang_fn())
+      current <- shiny::isolate(values())
+      shiny::updateRadioButtons(
+        session, "sex",
+        label = tr("profile.sex_label", l),
+        choices = sex_choices(l),
+        selected = current$sex
+      )
+      shiny::updateCheckboxInput(
+        session, "no_dob", label = tr("profile.no_dob", l)
+      )
+      session$sendCustomMessage(
+        "tcr_set_text",
+        list(items = list(
+          list(id = ns("dob_label"), text = tr("profile.dob_label", l))
+        ))
       )
     })
 

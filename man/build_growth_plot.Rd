@@ -10,7 +10,8 @@ build_growth_plot(
   sex,
   metric,
   window = c("0-2", "0-5"),
-  for_export = FALSE
+  for_export = FALSE,
+  lang = "pt-BR"
 )
 }
 \arguments{
@@ -25,6 +26,8 @@ build_growth_plot(
 \item{window}{Janela etária: \code{"0-2"} (0 a 24 meses) ou \code{"0-5"} (0 a 60 meses).}
 
 \item{for_export}{Se \code{TRUE}, usa tipografia ligeiramente maior (exportação).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Objeto \code{ggplot}.

@@ -51,13 +51,25 @@ r_files <- list.files(file.path(root, "R"), pattern = "\\.R$", full.names = TRUE
 if (length(r_files) == 0) stop("Nenhum arquivo R encontrado em R/.", call. = FALSE)
 file.copy(r_files, file.path(staging, "R"), overwrite = TRUE)
 
-dir.create(file.path(staging, "inst", "extdata"), recursive = TRUE)
 curves <- file.path(root, "inst", "extdata", "who_curves_0_60m.rds")
 if (!file.exists(curves)) {
   stop("inst/extdata/who_curves_0_60m.rds ausente. ",
        "Rode data-raw/build_who_lms.R antes de exportar.", call. = FALSE)
 }
-file.copy(curves, file.path(staging, "inst", "extdata"), overwrite = TRUE)
+# Copia inst/extdata (curvas) e inst/translations (dicionários de idioma)
+for (sub in c("extdata", "translations")) {
+  src_dir <- file.path(root, "inst", sub)
+  if (!dir.exists(src_dir)) {
+    stop("Diret\u00f3rio inst/", sub, " ausente.", call. = FALSE)
+  }
+  dir.create(file.path(staging, "inst", sub), recursive = TRUE,
+             showWarnings = FALSE)
+  file.copy(
+    list.files(src_dir, full.names = TRUE),
+    file.path(staging, "inst", sub),
+    overwrite = TRUE
+  )
+}
 
 message("Exportando Shinylive de ", staging, " para ", destdir, " ...")
 shinylive::export(staging, destdir)

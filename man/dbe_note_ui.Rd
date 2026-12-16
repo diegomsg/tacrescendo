@@ -4,7 +4,10 @@
 \alias{dbe_note_ui}
 \title{Nota explicativa sobre a exclusão do perímetro encefálico}
 \usage{
-dbe_note_ui()
+dbe_note_ui(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Elemento HTML.

@@ -1,6 +1,7 @@
 # mod_plot.R -----------------------------------------------------------------
 # Módulo 4 — Curva de crescimento: resumo da última medição, gráfico
 # (ggplot2) e exportação em PNG de alta resolução gerada no navegador.
+# Textos do gráfico, resumo e botão seguem o idioma escolhido.
 
 #' UI do gráfico de crescimento
 #' @param id Identificador do módulo.
@@ -14,16 +15,10 @@ mod_plot_ui <- function(id) {
     htmltools::tags$div(
       class = "tcr-download",
       shiny::downloadButton(
-        ns("download_plot"), "Baixar gr\u00e1fico (PNG)", class = "btn-primary"
+        ns("download_plot"), tr("plot.download"), class = "btn-primary"
       )
     ),
-    htmltools::tags$p(
-      class = "tcr-help",
-      paste(
-        "O PNG \u00e9 gerado no seu navegador e inclui as curvas de refer\u00eancia,",
-        "suas medi\u00e7\u00f5es e o aviso de interpreta\u00e7\u00e3o pedi\u00e1trica."
-      )
-    )
+    shiny::uiOutput(ns("plot_help"))
   )
 }
 
@@ -33,23 +28,26 @@ mod_plot_ui <- function(id) {
 #' @param curve Lista retornada por `mod_curve_server()`.
 #' @param measurements Lista retornada por `mod_measurements_server()`.
 #' @param curves Curvas da OMS (lista de [load_who_curves()]).
+#' @param lang Reativo com o código de idioma atual.
 #' @return Invisível (`NULL`); registra outputs de resumo, gráfico e download.
 #' @noRd
-mod_plot_server <- function(id, profile, curve, measurements, curves) {
+mod_plot_server <- function(id, profile, curve, measurements, curves,
+                            lang = NULL) {
+  lang_fn <- if (is.null(lang)) function() "pt-BR" else lang
+
   shiny::moduleServer(id, function(input, output, session) {
+    ns <- session$ns
+
     output$latest_summary <- shiny::renderUI({
+      l <- normalize_lang(lang_fn())
       summ <- latest_measurement_summary(
-        measurements$prepared(), curve$values()$metric
+        measurements$prepared(), curve$values()$metric, l
       )
       if (is.null(summ)) {
         return(htmltools::tags$div(
           class = "tcr-latest",
           htmltools::tags$span(
-            class = "tcr-help",
-            paste(
-              "Ainda n\u00e3o h\u00e1 medi\u00e7\u00e3o v\u00e1lida para esta curva.",
-              "Preencha a etapa 3 para ver o ponto no gr\u00e1fico."
-            )
+            class = "tcr-help", tr("latest.none", l)
           )
         ))
       }
@@ -63,11 +61,22 @@ mod_plot_server <- function(id, profile, curve, measurements, curves) {
         htmltools::tags$strong(summ$text),
         htmltools::tags$span(
           class = "tcr-class",
-          paste0(
-            cls_cap,
-            " (leitura descritiva; a interpreta\u00e7\u00e3o \u00e9 do pediatra)."
-          )
+          tr("latest.classification_note", l, cls_cap)
         )
+      )
+    })
+
+    output$plot_help <- shiny::renderUI({
+      htmltools::p(class = "tcr-help", tr("plot.help", lang_fn()))
+    })
+
+    shiny::observe({
+      session$sendCustomMessage(
+        "tcr_set_text",
+        list(items = list(
+          list(id = ns("download_plot"),
+               text = tr("plot.download", lang_fn()))
+        ))
       )
     })
 
@@ -76,7 +85,8 @@ mod_plot_server <- function(id, profile, curve, measurements, curves) {
       cur <- curve$values()
       build_growth_plot(
         curves, measurements$prepared(),
-        sex = prof$sex, metric = cur$metric, window = cur$window
+        sex = prof$sex, metric = cur$metric, window = cur$window,
+        lang = normalize_lang(lang_fn())
       )
     })
 
@@ -88,7 +98,10 @@ mod_plot_server <- function(id, profile, curve, measurements, curves) {
       filename = function() {
         prof <- profile$values()
         cur <- curve$values()
-        growth_plot_filename(prof$sex, cur$metric, cur$window)
+        growth_plot_filename(
+          prof$sex, cur$metric, cur$window,
+          lang = normalize_lang(lang_fn())
+        )
       },
       content = function(file) {
         prof <- profile$values()
@@ -96,7 +109,7 @@ mod_plot_server <- function(id, profile, curve, measurements, curves) {
         p <- build_growth_plot(
           curves, measurements$prepared(),
           sex = prof$sex, metric = cur$metric, window = cur$window,
-          for_export = TRUE
+          for_export = TRUE, lang = normalize_lang(lang_fn())
         )
         ggplot2::ggsave(
           filename = file, plot = p,

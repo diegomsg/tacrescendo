@@ -1,13 +1,9 @@
 # mod_draft.R ----------------------------------------------------------------
 # Módulo de persistência local opcional: download/upload de CSV e
 # salvar/restaurar no localStorage do navegador. Sem backend.
+# O painel é renderizado no servidor para acompanhar a troca de idioma.
 
-#' UI do rascunho local
-#' @param id Identificador do módulo.
-#' @return Conteúdo da área de rascunho (dentro do cartão de medições).
-#' @noRd
-mod_draft_ui <- function(id) {
-  ns <- shiny::NS(id)
+.draft_panel_ui <- function(ns, lang = "pt-BR") {
   local_input <- ns("local_draft")
   onclick <- sprintf(
     paste0(
@@ -22,39 +18,42 @@ mod_draft_ui <- function(id) {
     htmltools::tags$h3(
       class = "tcr-step-title",
       style = "font-size: 1rem;",
-      "Rascunho no seu dispositivo"
+      tr("draft.title", lang)
     ),
-    htmltools::tags$p(
-      class = "tcr-help",
-      paste(
-        "Salve ou retome o preenchimento sem enviar nada para servidores.",
-        "O arquivo CSV pode ser aberto em qualquer dispositivo."
-      )
-    ),
+    htmltools::tags$p(class = "tcr-help", tr("draft.help", lang)),
     htmltools::tags$div(
       class = "tcr-draft-actions",
       shiny::downloadButton(
-        ns("download_draft"), "Baixar rascunho (CSV)",
+        ns("download_draft"), tr("draft.download", lang),
         class = "btn-sm btn-outline-secondary"
       ),
       shiny::fileInput(
         ns("draft_upload"), NULL,
         accept = c(".csv", "text/csv"),
-        buttonLabel = "Carregar CSV", placeholder = "Nenhum arquivo",
+        buttonLabel = tr("draft.upload_button", lang),
+        placeholder = tr("draft.upload_placeholder", lang),
         width = "auto"
       ),
       shiny::actionButton(
-        ns("save_local"), "Salvar neste navegador",
+        ns("save_local"), tr("draft.save_local", lang),
         class = "btn-sm btn-outline-secondary"
       ),
       htmltools::tags$button(
         id = ns("load_local"), type = "button",
         class = "btn btn-sm btn-outline-secondary action-button",
         onclick = onclick,
-        "Restaurar do navegador"
+        tr("draft.load_local", lang)
       )
     )
   )
+}
+
+#' UI do rascunho local
+#' @param id Identificador do módulo.
+#' @return Container que recebe o painel de rascunho traduzido.
+#' @noRd
+mod_draft_ui <- function(id) {
+  shiny::uiOutput(shiny::NS(id)("draft_panel"))
 }
 
 #' Server do rascunho local
@@ -62,11 +61,18 @@ mod_draft_ui <- function(id) {
 #' @param profile Lista retornada por `mod_profile_server()`.
 #' @param curve Lista retornada por `mod_curve_server()`.
 #' @param measurements Lista retornada por `mod_measurements_server()`.
+#' @param lang Reativo com o código de idioma atual.
 #' @return Invisível (`NULL`); registra os outputs e observers do rascunho.
 #' @noRd
-mod_draft_server <- function(id, profile, curve, measurements) {
+mod_draft_server <- function(id, profile, curve, measurements, lang = NULL) {
+  lang_fn <- if (is.null(lang)) function() "pt-BR" else lang
+
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
+
+    output$draft_panel <- shiny::renderUI({
+      .draft_panel_ui(ns, normalize_lang(lang_fn()))
+    })
 
     collect_draft <- function() {
       prof <- profile$values()
@@ -110,15 +116,16 @@ mod_draft_server <- function(id, profile, curve, measurements) {
     shiny::observeEvent(input$draft_upload, {
       up <- input$draft_upload
       if (is.null(up) || is.null(up$datapath) || !nzchar(up$datapath)) return()
+      l <- normalize_lang(lang_fn())
       tryCatch({
-        draft <- draft_from_csv(up$datapath)
+        draft <- draft_from_csv(up$datapath, lang = l)
         apply_draft(draft)
         shiny::showNotification(
-          "Rascunho carregado do arquivo.", type = "message", duration = 3
+          tr("draft.notify_loaded", l), type = "message", duration = 3
         )
       }, error = function(e) {
         shiny::showNotification(
-          paste("N\u00e3o consegui carregar o arquivo:", conditionMessage(e)),
+          tr("draft.notify_load_error", l, conditionMessage(e)),
           type = "error", duration = 6
         )
       })
@@ -138,16 +145,14 @@ mod_draft_server <- function(id, profile, curve, measurements) {
     shiny::observeEvent(input$local_saved, {
       v <- input$local_saved
       if (is.null(v)) return()
+      l <- normalize_lang(lang_fn())
       if (is.numeric(v) && is.finite(v) && v > 0) {
         shiny::showNotification(
-          "Rascunho salvo neste navegador.", type = "message", duration = 3
+          tr("draft.notify_saved", l), type = "message", duration = 3
         )
       } else {
         shiny::showNotification(
-          paste(
-            "N\u00e3o foi poss\u00edvel salvar neste navegador",
-            "(armazenamento local indispon\u00edvel)."
-          ),
+          tr("draft.notify_save_error", l),
           type = "warning", duration = 5
         )
       }
@@ -155,26 +160,25 @@ mod_draft_server <- function(id, profile, curve, measurements) {
 
     shiny::observeEvent(input$local_draft, {
       txt <- input$local_draft
+      l <- normalize_lang(lang_fn())
       if (is.null(txt) || !nzchar(txt)) {
         shiny::showNotification(
-          "Nenhum rascunho salvo neste navegador.",
-          type = "message", duration = 3
+          tr("draft.notify_none", l), type = "message", duration = 3
         )
         return()
       }
       tryCatch({
         draft <- jsonlite::fromJSON(txt, simplifyVector = FALSE)
         if (!is.list(draft) || is.null(draft$profile)) {
-          stop("Formato de rascunho inesperado.")
+          stop("unexpected draft format")
         }
         apply_draft(draft)
         shiny::showNotification(
-          "Rascunho restaurado deste navegador.",
-          type = "message", duration = 3
+          tr("draft.notify_restored", l), type = "message", duration = 3
         )
       }, error = function(e) {
         shiny::showNotification(
-          paste("N\u00e3o consegui restaurar o rascunho:", conditionMessage(e)),
+          tr("draft.notify_restore_error", l, conditionMessage(e)),
           type = "error", duration = 6
         )
       })

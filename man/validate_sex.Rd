@@ -4,10 +4,12 @@
 \alias{validate_sex}
 \title{Valida o código de sexo usado nas curvas}
 \usage{
-validate_sex(sex)
+validate_sex(sex, lang = "pt-BR")
 }
 \arguments{
 \item{sex}{Valor informado (\code{"boys"} ou \code{"girls"}).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista de validação (\code{ok}, \code{level}, \code{messages}).

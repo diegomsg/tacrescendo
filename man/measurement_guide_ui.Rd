@@ -4,7 +4,10 @@
 \alias{measurement_guide_ui}
 \title{Guia doméstico de medição (painel recolhível)}
 \usage{
-measurement_guide_ui()
+measurement_guide_ui(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Elemento HTML (\code{bslib::accordion}).

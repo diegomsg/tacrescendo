@@ -1,186 +1,155 @@
 # ui_content.R ---------------------------------------------------------------
-# Textos educativos, dicas de medição doméstica, avisos e opções de interface.
+# Textos educativos, dicas de medição doméstica, avisos, componentes e opções
+# de interface. Todo o conteúdo textual passa por [tr()] e aceita `lang`.
 # Conteúdo educativo licenciado em CC BY 4.0 (código em MIT).
 
 #' Opções de sexo para a curva de referência
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Vetor nomeado para `radioButtons`/`selectInput`.
 #' @export
-sex_choices <- function() {
-  c("Menino" = "boys", "Menina" = "girls")
+sex_choices <- function(lang = "pt-BR") {
+  stats::setNames(
+    c("boys", "girls"),
+    c(tr("common.boy", lang), tr("common.girl", lang))
+  )
 }
 
 #' Opções de métrica acompanhada
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Vetor nomeado.
 #' @export
-metric_choices <- function() {
-  c(
-    "Peso (kg)" = "weight",
-    "Comprimento/Altura (cm)" = "length_height",
-    "IMC (kg/m\u00b2)" = "bmi"
+metric_choices <- function(lang = "pt-BR") {
+  stats::setNames(
+    c("weight", "length_height", "bmi"),
+    c(
+      tr("metric.choice.weight", lang),
+      tr("metric.choice.length_height", lang),
+      tr("metric.choice.bmi", lang)
+    )
   )
 }
 
 #' Opções de janela etária do gráfico
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Vetor nomeado.
 #' @export
-window_choices <- function() {
-  c(
-    "0 a 2 anos (0\u201324 meses)" = "0-2",
-    "0 a 5 anos (0\u201360 meses)" = "0-5"
+window_choices <- function(lang = "pt-BR") {
+  stats::setNames(
+    c("0-2", "0-5"),
+    c(tr("window.0_2", lang), tr("window.0_5", lang))
   )
 }
 
 #' Opções de unidade de idade
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Vetor nomeado.
 #' @export
-age_unit_choices <- function() {
-  c("Dias" = "days", "Meses" = "months", "Anos" = "years")
+age_unit_choices <- function(lang = "pt-BR") {
+  stats::setNames(
+    c("days", "months", "years"),
+    c(
+      tr("age_unit.days", lang),
+      tr("age_unit.months", lang),
+      tr("age_unit.years", lang)
+    )
+  )
 }
 
 #' Aviso permanente de interpretação pediátrica
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Elemento HTML.
 #' @export
-disclaimer_ui <- function() {
+disclaimer_ui <- function(lang = "pt-BR") {
   htmltools::tags$div(
     class = "tcr-disclaimer",
     role = "note",
-    htmltools::tags$strong("Aviso importante: "),
-    "este gr\u00e1fico oferece apenas uma vis\u00e3o geral de acompanhamento. ",
-    "Toda interpreta\u00e7\u00e3o diagn\u00f3stica deve ser feita pelo ",
-    htmltools::tags$strong("pediatra"),
-    ". Uma medi\u00e7\u00e3o isolada raramente diz algo por si s\u00f3: ",
-    "o que mais importa \u00e9 a tend\u00eancia ao longo do tempo."
+    htmltools::tags$strong(tr("disclaimer.label", lang)),
+    tr("disclaimer.text", lang),
+    htmltools::tags$strong(tr("disclaimer.highlight", lang)),
+    tr("disclaimer.tail", lang)
   )
 }
 
 #' Nota explicativa sobre a exclusão do perímetro encefálico
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Elemento HTML.
 #' @export
-dbe_note_ui <- function() {
+dbe_note_ui <- function(lang = "pt-BR") {
   htmltools::tags$div(
     class = "tcr-note tcr-note-dbe",
-    htmltools::tags$h6("Per\u00edmetro encef\u00e1lico n\u00e3o inclu\u00eddo neste app"),
-    htmltools::tags$p(
-      "O per\u00edmetro (ou di\u00e2metro) encef\u00e1lico exige uma fita ",
-      "inextens\u00edvel padronizada e pontos anat\u00f4micos espec\u00edficos ",
-      "(glabela e protuber\u00e2ncia occipital externa). Pequenos desvios ",
-      "t\u00e9cnicos alteram significativamente a interpreta\u00e7\u00e3o cl\u00ednica. ",
-      "Por isso, essa medida deve ser feita e avaliada na consulta ",
-      "pedi\u00e1trica."
-    )
+    htmltools::tags$h6(tr("dbe.title", lang)),
+    htmltools::tags$p(tr("dbe.text", lang))
   )
 }
 
 #' Texto de apoio para a métrica escolhida
 #' @param metric `"weight"`, `"length_height"` ou `"bmi"`.
-#' @return Texto em português.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
+#' @return Texto no idioma escolhido.
 #' @export
-metric_help <- function(metric) {
+metric_help <- function(metric, lang = "pt-BR") {
   switch(metric,
-    weight = paste(
-      "O peso varia com alimenta\u00e7\u00e3o, sono e doen\u00e7as recentes.",
-      "A tend\u00eancia ao longo dos meses diz mais do que um \u00fanico valor."
-    ),
-    length_height = paste(
-      "At\u00e9 2 anos (24 meses), medimos o comprimento com a crian\u00e7a deitada.",
-      "Depois dos 2 anos, medimos a altura com a crian\u00e7a em p\u00e9.",
-      "Por isso a curva tem uma pequena transi\u00e7\u00e3o aos 24 meses."
-    ),
-    bmi = paste(
-      "O IMC (\u00e9 o peso dividido pela altura ao quadrado) \u00e9 calculado",
-      "quando peso e comprimento/altura s\u00e3o informados na mesma medi\u00e7\u00e3o.",
-      "Ele ajuda a acompanhar a rela\u00e7\u00e3o entre peso e estatura."
-    ),
+    weight = tr("metric_help.weight", lang),
+    length_height = tr("metric_help.length_height", lang),
+    bmi = tr("metric_help.bmi", lang),
     ""
   )
 }
 
 #' Explicação sobre percentis e escore-Z
-#' @return Texto em português.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
+#' @return Texto no idioma escolhido.
 #' @export
-percentile_help_text <- function() {
-  paste(
-    "Os percentis (P3, P15, P50, P85, P97) e o escore-Z mostram como uma medida",
-    "se compara \u00e0s crian\u00e7as da mesma idade e sexo. S\u00e3o uma refer\u00eancia",
-    "de acompanhamento, n\u00e3o uma nota nem um diagn\u00f3stico. O mais importante",
-    "\u00e9 observar a tend\u00eancia da crian\u00e7a ao longo do tempo."
-  )
+percentile_help_text <- function(lang = "pt-BR") {
+  tr("percentile_help", lang)
 }
 
 #' Dica sobre a transição de comprimento para altura aos 24 meses
-#' @return Texto em português.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
+#' @return Texto no idioma escolhido.
 #' @export
-transition_help_text <- function() {
-  paste(
-    "Aos 24 meses a OMS muda a refer\u00eancia de comprimento deitado para altura",
-    "em p\u00e9 (a altura em p\u00e9 costuma ser cerca de 0,7 cm menor).",
-    "Se a crian\u00e7a foi medida deitada antes dos 2 anos e em p\u00e9 depois,",
-    "uma pequena queda nesse ponto pode ser esperada."
-  )
+transition_help_text <- function(lang = "pt-BR") {
+  tr("transition_help", lang)
 }
 
 #' Guia doméstico de medição (painel recolhível)
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Elemento HTML (`bslib::accordion`).
 #' @export
-measurement_guide_ui <- function() {
+measurement_guide_ui <- function(lang = "pt-BR") {
+  items <- function(prefix, n) {
+    lapply(seq_len(n), function(i) {
+      htmltools::tags$li(tr(paste0(prefix, ".item", i), lang))
+    })
+  }
   bslib::accordion(
     id = "measure_guide",
     open = FALSE,
     multiple = TRUE,
     bslib::accordion_panel(
-      title = "Pesando em casa com mais precis\u00e3o",
-      htmltools::tags$ul(
-        htmltools::tags$li("Use sempre a mesma balança, nivelada sobre uma superf\u00edcie firme (piso ou bancada)."),
-        htmltools::tags$li("Pese no mesmo hor\u00e1rio do dia, de prefer\u00eancia antes da primeira refei\u00e7\u00e3o."),
-        htmltools::tags$li("Pese a crian\u00e7a sem roupa ou com fralda seca e roupa leve."),
-        htmltools::tags$li("Se usar a balança de adulto, pese-se segurando a crian\u00e7a e subtraia o seu peso."),
-        htmltools::tags$li("Informe o peso em quilogramas, com uma casa decimal (ex.: 7,8 kg).")
-      )
+      title = tr("guide.weight.title", lang),
+      htmltools::tags$ul(items("guide.weight", 5))
     ),
     bslib::accordion_panel(
-      title = "Comprimento at\u00e9 2 anos (crian\u00e7a deitada)",
-      htmltools::tags$ul(
-        htmltools::tags$li("Deite a crian\u00e7a em superf\u00edcie firme e plana, sem sapatos, toucas ou enfeites no cabelo."),
-        htmltools::tags$li("Encoste a cabe\u00e7a na marca zero, com o olhar voltado para cima e o queixo alinhado."),
-        htmltools::tags$li("Estenda os joelhos com cuidado e mantenha os p\u00e9s em \u00e2ngulo reto, apoiando uma r\u00e9gua nos calcanhares."),
-        htmltools::tags$li("Use fita inextens\u00edvel ou uma r\u00e9gua r\u00edgida e anote em cent\u00edmetros, com 0,5 cm de precis\u00e3o (ex.: 65,0 cm).")
-      )
+      title = tr("guide.length.title", lang),
+      htmltools::tags$ul(items("guide.length", 4))
     ),
     bslib::accordion_panel(
-      title = "Altura a partir de 2 anos (crian\u00e7a em p\u00e9)",
-      htmltools::tags$ul(
-        htmltools::tags$li("Encoste a crian\u00e7a em uma parede lisa, descal\u00e7a, com calcanhares juntos e bra\u00e7os ao lado do corpo."),
-        htmltools::tags$li("Mantenha a cabe\u00e7a nivelada, com o olhar para a frente."),
-        htmltools::tags$li("Apoie um esquadro ou objeto reto sobre a cabe\u00e7a, formando 90\u00b0 com a parede, e fa\u00e7a uma marquinha."),
-        htmltools::tags$li("Me\u00e7a a dist\u00e2ncia do ch\u00e3o at\u00e9 a marca com fita inextens\u00edvel e anote em cent\u00edmetros (ex.: 95,5 cm).")
-      )
+      title = tr("guide.height.title", lang),
+      htmltools::tags$ul(items("guide.height", 4))
     ),
     bslib::accordion_panel(
-      title = "Entendendo percentis e escore-Z",
-      htmltools::tags$p(percentile_help_text()),
-      htmltools::tags$p(transition_help_text())
+      title = tr("guide.percentiles.title", lang),
+      htmltools::tags$p(percentile_help_text(lang)),
+      htmltools::tags$p(transition_help_text(lang))
     ),
     bslib::accordion_panel(
-      title = "Por que n\u00e3o inclu\u00edmos o per\u00edmetro encef\u00e1lico",
-      htmltools::tags$p(
-        paste(
-          "O per\u00edmetro encef\u00e1lico precisa de t\u00e9cnica padronizada e pontos",
-          "anat\u00f4micos espec\u00edficos. Pequenas diferen\u00e7as na fita ou na posi\u00e7\u00e3o",
-          "mudam bastante o resultado, por isso ele deve ser medido e avaliado",
-          "pelo pediatra, e n\u00e3o em casa."
-        )
-      )
+      title = tr("guide.dbe.title", lang),
+      htmltools::tags$p(tr("guide.dbe.text", lang))
     ),
     bslib::accordion_panel(
-      title = "Privacidade e uso dos dados",
-      htmltools::tags$p(
-        paste(
-          "Tudo acontece no seu navegador: as medi\u00e7\u00f5es e o gr\u00e1fico n\u00e3o s\u00e3o",
-          "enviados para nenhum servidor. Voc\u00ea pode salvar um rascunho no",
-          "seu pr\u00f3prio dispositivo (arquivo CSV ou armazenamento local do navegador)",
-          "e apagar quando quiser."
-        )
-      )
+      title = tr("guide.privacy.title", lang),
+      htmltools::tags$p(tr("guide.privacy.text", lang))
     )
   )
 }
@@ -190,15 +159,22 @@ measurement_guide_ui <- function() {
 #' @param number Número exibido no círculo da etapa.
 #' @param title Título da etapa.
 #' @param ... Conteúdo do cartão (tags ou módulos de UI).
+#' @param title_id Identificador opcional do `<span>` do título (para
+#'   atualização dinâmica quando o idioma muda).
 #' @return Elemento HTML.
 #' @noRd
-card_step <- function(number, title, ...) {
+card_step <- function(number, title, ..., title_id = NULL) {
+  title_tag <- if (is.null(title_id)) {
+    title
+  } else {
+    htmltools::tags$span(id = title_id, title)
+  }
   htmltools::tags$div(
     class = "tcr-card",
     htmltools::tags$h2(
       class = "tcr-step-title",
       htmltools::tags$span(class = "tcr-step-num", as.character(number)),
-      title
+      title_tag
     ),
     ...
   )
@@ -214,9 +190,10 @@ card_step <- function(number, title, ...) {
 #' @param id Identificador do input (já com namespace, quando em módulo).
 #' @param label Rótulo exibido.
 #' @param value Data inicial (`Date`, "YYYY-MM-DD" ou `NULL`).
+#' @param label_id Identificador opcional do `<label>` (para tradução dinâmica).
 #' @return Elemento HTML.
 #' @noRd
-date_native_input <- function(id, label, value = NULL) {
+date_native_input <- function(id, label, value = NULL, label_id = NULL) {
   if (inherits(value, "Date")) {
     value <- if (length(value) == 1 && is.na(value)) NULL else format(value, "%Y-%m-%d")
   }
@@ -229,22 +206,25 @@ date_native_input <- function(id, label, value = NULL) {
     class = "form-control tcr-date-native"
   )
   if (!is.null(value)) attrs$value <- as.character(value)
+  label_attrs <- list(`for` = id, class = "control-label")
+  if (!is.null(label_id)) label_attrs$id <- label_id
   htmltools::tags$div(
     class = "form-group shiny-input-container",
-    htmltools::tags$label(`for` = id, class = "control-label", label),
+    do.call(htmltools::tags$label, c(label_attrs, list(label))),
     do.call(htmltools::tags$input, attrs)
   )
 }
 
 #' Rodapé do app
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Elemento HTML.
 #' @noRd
-app_footer <- function() {
+app_footer <- function(lang = "pt-BR") {
   htmltools::tags$div(
     class = "tcr-footer",
-    "Tacrescendo \u2022 dados abertos da OMS (WHO Child Growth Standards, 2006) \u2022 c\u00f3digo MIT \u2022 conte\u00fado educativo CC BY 4.0",
+    tr("app.footer_line1", lang),
     htmltools::tags$br(),
-    "Curvas adotadas pela SBP e pelo Minist\u00e9rio da Sa\u00fade (Caderneta da Crian\u00e7a)."
+    tr("app.footer_line2", lang)
   )
 }
 
@@ -298,6 +278,43 @@ js_handlers <- function() {
       el.value = (msg && msg.value) ? msg.value : '';
       el.dispatchEvent(new Event('change', {bubbles: true}));
     });
+    Shiny.addCustomMessageHandler('tcr_set_text', function(msg) {
+      if (msg && msg.title) { document.title = msg.title; }
+      var items = (msg && msg.items) ? msg.items : [];
+      items.forEach(function(it) {
+        var el = document.getElementById(it.id);
+        if (el) { el.textContent = it.text; }
+      });
+    });
+    Shiny.addCustomMessageHandler('tcr_translate_rows', function(msg) {
+      var labels = (msg && msg.labels) || {};
+      var titles = (msg && msg.titles) || {};
+      var units = (msg && msg.units) || {};
+      document.querySelectorAll('.tcr-measure-row').forEach(function(row) {
+        var map = {
+          '.tcr-date-field': [labels.date, titles.date],
+          '.tcr-field-age': [labels.age, titles.age],
+          '.tcr-field-unit': [labels.unit, titles.unit],
+          '.tcr-field-weight': [labels.weight, titles.weight],
+          '.tcr-field-height': [labels.height, titles.height]
+        };
+        Object.keys(map).forEach(function(sel) {
+          var box = row.querySelector(sel);
+          if (!box) return;
+          var lab = box.querySelector('label');
+          if (lab && map[sel][0]) lab.textContent = map[sel][0];
+          if (map[sel][1]) box.setAttribute('title', map[sel][1]);
+        });
+        var select = row.querySelector('.tcr-field-unit select');
+        if (select) {
+          Array.from(select.options).forEach(function(opt) {
+            if (units[opt.value]) opt.textContent = units[opt.value];
+          });
+        }
+        var btn = row.querySelector('.tcr-remove-btn');
+        if (btn && labels.remove) btn.textContent = labels.remove;
+      });
+    });
     Shiny.addCustomMessageHandler('tcr_save_local', function(msg) {
       var target = (msg && msg.input_id) ? msg.input_id : 'local_saved';
       try {
@@ -332,9 +349,15 @@ app_css <- function() {
       color: var(--tcr-text);
     }
     .tcr-shell { max-width: 1180px; margin: 0 auto; padding: 18px 14px 40px; }
-    .tcr-header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tcr-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .tcr-header h1 { font-size: 1.9rem; font-weight: 700; margin: 0; color: var(--tcr-primary-dark); letter-spacing: -0.02em; }
     .tcr-header .tcr-tag { color: var(--tcr-muted); font-size: 0.95rem; }
+    .tcr-lang-wrap { margin-left: auto; min-width: 180px; }
+    .tcr-lang-wrap .form-group { margin-bottom: 0; }
+    .tcr-lang-wrap select.form-control {
+      padding: 4px 8px; font-size: 0.85rem; height: auto; border-radius: 8px;
+      border: 1px solid var(--tcr-border); background: #fff; color: var(--tcr-text);
+    }
     .tcr-disclaimer {
       background: #fff7e6; border: 1px solid #f0c36d; border-left: 5px solid #d99a2b;
       border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
@@ -404,6 +427,8 @@ app_css <- function() {
     @media (max-width: 700px) {
       .tcr-shell { padding: 12px 10px 28px; }
       .tcr-header h1 { font-size: 1.55rem; }
+      .tcr-lang-wrap { margin-left: 0; width: 100%; }
+      .tcr-lang-wrap select.form-control { width: 100%; }
       .tcr-card { padding: 13px 12px; }
       .tcr-field { flex: 1 1 45%; }
       .tcr-field-btn { flex: 1 1 100%; }

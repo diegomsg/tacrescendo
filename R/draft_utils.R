@@ -97,15 +97,16 @@ draft_to_csv_df <- function(draft) {
 #' ausente ou inválido.
 #'
 #' @param path Caminho do arquivo CSV.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Lista com `profile` e `rows` (linhas vazias são descartadas).
 #' @export
-draft_from_csv <- function(path) {
+draft_from_csv <- function(path, lang = "pt-BR") {
   df <- utils::read.csv(
     path, stringsAsFactors = FALSE, check.names = FALSE,
     colClasses = "character", na.strings = c("", "NA")
   )
   if (!all(c("sex", "metric", "window") %in% names(df))) {
-    stop("O CSV n\u00e3o parece ser um rascunho do Tacrescendo.", call. = FALSE)
+    stop(tr("draft.invalid_csv", lang), call. = FALSE)
   }
   first <- function(col, default = NA_character_) {
     if (!col %in% names(df)) return(default)

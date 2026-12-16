@@ -4,10 +4,13 @@
 \alias{transition_help_text}
 \title{Dica sobre a transição de comprimento para altura aos 24 meses}
 \usage{
-transition_help_text()
+transition_help_text(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
-Texto em português.
+Texto no idioma escolhido.
 }
 \description{
 Dica sobre a transição de comprimento para altura aos 24 meses

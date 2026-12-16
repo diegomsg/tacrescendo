@@ -4,12 +4,14 @@
 \alias{validate_age_days}
 \title{Valida a idade em dias dentro do escopo do app (0 a 60 meses)}
 \usage{
-validate_age_days(age_days, min_days = 0, max_days = 1856)
+validate_age_days(age_days, min_days = 0, max_days = 1856, lang = "pt-BR")
 }
 \arguments{
 \item{age_days}{Idade em dias.}
 
 \item{min_days, max_days}{Limites aceitos (padrão 0 e 1856 dias).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista de validação (\code{ok}, \code{level}, \code{messages}).

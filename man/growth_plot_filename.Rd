@@ -4,7 +4,7 @@
 \alias{growth_plot_filename}
 \title{Nome de arquivo sugerido para o PNG exportado}
 \usage{
-growth_plot_filename(sex, metric, window = c("0-2", "0-5"))
+growth_plot_filename(sex, metric, window = c("0-2", "0-5"), lang = "pt-BR")
 }
 \arguments{
 \item{sex}{\code{"boys"} ou \code{"girls"}.}
@@ -12,9 +12,11 @@ growth_plot_filename(sex, metric, window = c("0-2", "0-5"))
 \item{metric}{\code{"weight"}, \code{"length_height"} ou \code{"bmi"}.}
 
 \item{window}{Janela etária: \code{"0-2"} (0 a 24 meses) ou \code{"0-5"} (0 a 60 meses).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
-Nome de arquivo sem diretório.
+Nome de arquivo sem diretório, com slugs no idioma escolhido.
 }
 \description{
 Nome de arquivo sugerido para o PNG exportado

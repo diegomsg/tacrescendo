@@ -4,14 +4,17 @@
 \alias{format_age_long}
 \title{Formata idade de forma extensa (para tabelas e textos)}
 \usage{
-format_age_long(age_days)
+format_age_long(age_days, lang = "pt-BR")
 }
 \arguments{
 \item{age_days}{Idade em dias (vetor).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Vetor de caractéres; \code{"—"} para valores inválidos.
 }
 \description{
-Exemplos: \code{"12 dias"}, \code{"6 meses"}, \code{"1 ano e 3 meses"}.
+Exemplos: \code{"12 dias"}, \code{"6 meses"}, \code{"1 ano e 3 meses"} (pt-BR);
+\code{"1 year and 3 months"} (en-US); conforme o idioma.
 }

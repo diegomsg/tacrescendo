@@ -80,25 +80,26 @@ curves_df <- function(lms_data) {
 #' Metadados de exibição de cada métrica
 #'
 #' @param metric `"weight"`, `"length_height"` ou `"bmi"`.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Lista com `label`, `axis_label`, `unit` e `unit_short`.
 #' @export
-metric_info <- function(metric) {
+metric_info <- function(metric, lang = "pt-BR") {
   switch(metric,
     weight = list(
-      label = "Peso",
-      axis_label = "Peso (kg)",
+      label = tr("metric.weight.label", lang),
+      axis_label = tr("metric.weight.axis", lang),
       unit = "kg",
       unit_short = "kg"
     ),
     length_height = list(
-      label = "Comprimento/Altura",
-      axis_label = "Comprimento/Altura (cm)",
+      label = tr("metric.length_height.label", lang),
+      axis_label = tr("metric.length_height.axis", lang),
       unit = "cm",
       unit_short = "cm"
     ),
     bmi = list(
-      label = "IMC",
-      axis_label = "IMC (kg/m\u00b2)",
+      label = tr("metric.bmi.label", lang),
+      axis_label = tr("metric.bmi.axis", lang),
       unit = "kg/m\u00b2",
       unit_short = ""
     ),
@@ -217,14 +218,17 @@ zscore_to_percentile <- function(z) {
 #' @param x Valor numérico (vetorizado).
 #' @param digits Casas decimais.
 #' @param sign Se `TRUE`, prefixa `+` em valores positivos.
+#' @param lang Código de idioma (decidir separador decimal: `.` em `en-US`,
+#'   `,` nos demais).
 #' @return Vetor de texto; `"—"` para `NA`/não finitos.
 #' @export
-format_num_pt <- function(x, digits = 1, sign = FALSE) {
+format_num_pt <- function(x, digits = 1, sign = FALSE, lang = "pt-BR") {
   x <- suppressWarnings(as.numeric(x))
+  decimal <- if (identical(normalize_lang(lang), "en-US")) "." else ","
   vapply(x, function(v) {
     if (is.na(v) || !is.finite(v)) return("\u2014")
     if (abs(v) < 0.5 * 10^-digits) v <- 0
-    s <- formatC(v, format = "f", digits = digits, decimal.mark = ",",
+    s <- formatC(v, format = "f", digits = digits, decimal.mark = decimal,
                  big.mark = "")
     if (isTRUE(sign) && v > 0) s <- paste0("+", s)
     s
@@ -233,10 +237,11 @@ format_num_pt <- function(x, digits = 1, sign = FALSE) {
 
 #' Formata escore-Z para exibição
 #' @param z Escore-Z.
-#' @return Texto com sinal e duas casas decimais (ex.: `"+0,12"`).
+#' @param lang Código de idioma.
+#' @return Texto com sinal e duas casas decimais (ex.: `"+0,12"`, `"+0.12"`).
 #' @export
-format_z <- function(z) {
-  format_num_pt(z, digits = 2, sign = TRUE)
+format_z <- function(z, lang = "pt-BR") {
+  format_num_pt(z, digits = 2, sign = TRUE, lang = lang)
 }
 
 #' Formata percentil estimado para exibição (ex.: `"P50"`)
@@ -263,9 +268,11 @@ format_percentile <- function(p) {
 #'
 #' @param z Escore-Z (vetor).
 #' @param metric `"weight"`, `"length_height"` ou `"bmi"`.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return `data.frame` com `label` e `level` (`"ok"` ou `"atencao"`).
 #' @export
-classify_z <- function(z, metric = c("weight", "length_height", "bmi")) {
+classify_z <- function(z, metric = c("weight", "length_height", "bmi"),
+                       lang = "pt-BR") {
   metric <- match.arg(metric)
   z <- suppressWarnings(as.numeric(z))
   label <- rep(NA_character_, length(z))
@@ -274,28 +281,28 @@ classify_z <- function(z, metric = c("weight", "length_height", "bmi")) {
     if (is.na(z[i]) || !is.finite(z[i])) next
     zi <- z[i]
     if (zi < -3) {
-      label[i] <- "muito abaixo da faixa de referência"
+      label[i] <- tr("classify.far_below", lang)
       level[i] <- "atencao"
     } else if (zi < -2) {
-      label[i] <- "abaixo da faixa de referência"
+      label[i] <- tr("classify.below", lang)
       level[i] <- "atencao"
     } else if (metric == "bmi") {
       if (zi <= 1) {
-        label[i] <- "dentro da faixa de referência"
+        label[i] <- tr("classify.within", lang)
         level[i] <- "ok"
       } else if (zi <= 2) {
-        label[i] <- "acima da faixa de referência"
+        label[i] <- tr("classify.above", lang)
         level[i] <- "atencao"
       } else {
-        label[i] <- "muito acima da faixa de referência"
+        label[i] <- tr("classify.far_above", lang)
         level[i] <- "atencao"
       }
     } else {
       if (zi <= 2) {
-        label[i] <- "dentro da faixa de referência"
+        label[i] <- tr("classify.within", lang)
         level[i] <- "ok"
       } else {
-        label[i] <- "acima da faixa de referência"
+        label[i] <- tr("classify.above", lang)
         level[i] <- "atencao"
       }
     }
@@ -394,10 +401,11 @@ evaluate_measurement <- function(lms_data, metric, sex, age_days, value) {
 #'
 #' @param prepared Tabela retornada por [prepare_measurements()].
 #' @param metric Métrica selecionada.
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Lista com `text` e metadados da última medição, ou `NULL` se não
 #'   houver medição válida.
 #' @export
-latest_measurement_summary <- function(prepared, metric) {
+latest_measurement_summary <- function(prepared, metric, lang = "pt-BR") {
   metric <- match.arg(metric, c("weight", "length_height", "bmi"))
   if (is.null(prepared) || nrow(prepared) == 0) return(NULL)
   cols <- switch(metric,
@@ -415,16 +423,16 @@ latest_measurement_summary <- function(prepared, metric) {
     is.finite(suppressWarnings(as.numeric(prepared[[z_col]])))
   if (!any(ok)) return(NULL)
   idx <- which(ok)[which.max(prepared$age_days[ok])]
-  info <- metric_info(metric)
+  info <- metric_info(metric, lang)
   value <- as.numeric(prepared[[value_col]][idx])
   z <- as.numeric(prepared[[z_col]][idx])
   p <- as.numeric(prepared[[p_col]][idx])
-  cls <- classify_z(z, metric)
-  value_str <- paste(format_num_pt(value, 1), info$unit)
-  text <- sprintf(
-    "Última medição (%s): %s %s \u2014 percentil ~%s (escore-Z %s).",
+  cls <- classify_z(z, metric, lang)
+  value_str <- paste(format_num_pt(value, 1, lang = lang), info$unit)
+  text <- tr(
+    "latest.text", lang,
     prepared$age_short[idx], info$label, value_str,
-    format_percentile(p), format_z(z)
+    format_percentile(p), format_z(z, lang)
   )
   list(
     text = text,

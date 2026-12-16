@@ -4,7 +4,10 @@
 \alias{disclaimer_ui}
 \title{Aviso permanente de interpretação pediátrica}
 \usage{
-disclaimer_ui()
+disclaimer_ui(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Elemento HTML.

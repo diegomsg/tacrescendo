@@ -4,7 +4,10 @@
 \alias{metric_choices}
 \title{Opções de métrica acompanhada}
 \usage{
-metric_choices()
+metric_choices(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Vetor nomeado.

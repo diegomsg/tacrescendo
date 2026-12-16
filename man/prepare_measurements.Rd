@@ -9,7 +9,8 @@ prepare_measurements(
   dob = NULL,
   sex = "boys",
   lms_data,
-  today = Sys.Date()
+  today = Sys.Date(),
+  lang = "pt-BR"
 )
 }
 \arguments{
@@ -25,6 +26,8 @@ prepare_measurements(
 \item{lms_data}{Curvas da OMS (lista de \code{\link[=load_who_curves]{load_who_curves()}} ou data.frame).}
 
 \item{today}{Data de referência para checagem de datas futuras.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 \code{data.frame} com uma linha por medição e colunas de idade,

@@ -123,51 +123,123 @@ age_in_months <- function(age_days) {
   as.numeric(age_days) / DAYS_PER_MONTH
 }
 
+# Termos de idade por idioma: abreviações e formas extensas
+.age_terms <- function(lang = "pt-BR") {
+  lang <- normalize_lang(lang)
+  switch(lang,
+    "en-US" = list(
+      d = "d", mo = "mo", y = "y",
+      day = "day", days = "days",
+      month = "month", months = "months",
+      year = "year", years = "years", and = "and"
+    ),
+    "es" = list(
+      d = "d", mo = "m", y = "a",
+      day = "d\u00eda", days = "d\u00edas",
+      month = "mes", months = "meses",
+      year = "a\u00f1o", years = "a\u00f1os", and = "y"
+    ),
+    "it" = list(
+      d = "g", mo = "m", y = "a",
+      day = "giorno", days = "giorni",
+      month = "mese", months = "mesi",
+      year = "anno", years = "anni", and = "e"
+    ),
+    "fr" = list(
+      d = "j", mo = "m", y = "a",
+      day = "jour", days = "jours",
+      month = "mois", months = "mois",
+      year = "an", years = "ans", and = "et"
+    ),
+    "de" = list(
+      d = "T", mo = "M", y = "J",
+      day = "Tag", days = "Tage",
+      month = "Monat", months = "Monate",
+      year = "Jahr", years = "Jahre", and = "und"
+    ),
+    list(
+      d = "d", mo = "m", y = "a",
+      day = "dia", days = "dias",
+      month = "m\u00eas", months = "meses",
+      year = "ano", years = "anos", and = "e"
+    )
+  )
+}
+
 #' Formata idade de forma curta (para rótulos de gráfico)
 #'
-#' Exemplos: `"12d"`, `"6m"`, `"1a 3m"`, `"2a"`.
+#' Exemplos: `"12d"`, `"6m"`, `"1a 3m"`, `"2a"` (pt-BR); `"6mo"`,
+#' `"1y 3mo"` (en-US); `"12T"` (de); conforme o idioma.
 #'
 #' @param age_days Idade em dias (vetor).
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Vetor de caractéres; `"—"` para valores inválidos.
 #' @export
-format_age_short <- function(age_days) {
+format_age_short <- function(age_days, lang = "pt-BR") {
   age_days <- as.numeric(age_days)
+  terms <- .age_terms(lang)
   vapply(age_days, function(d) {
     if (is.na(d) || d < 0) return("\u2014")
-    if (d < 30) return(paste0(round(d), "d"))
+    if (d < 30) return(paste0(round(d), terms$d))
     months <- round(d / DAYS_PER_MONTH)
-    if (months < 24) return(paste0(months, "m"))
+    if (months < 24) return(paste0(months, terms$mo))
     years <- months %/% 12
     rem <- months %% 12
-    if (rem == 0) paste0(years, "a") else paste0(years, "a ", rem, "m")
+    if (rem == 0) {
+      paste0(years, terms$y)
+    } else {
+      paste0(years, terms$y, " ", rem, terms$mo)
+    }
   }, character(1))
 }
 
 #' Formata idade de forma extensa (para tabelas e textos)
 #'
-#' Exemplos: `"12 dias"`, `"6 meses"`, `"1 ano e 3 meses"`.
+#' Exemplos: `"12 dias"`, `"6 meses"`, `"1 ano e 3 meses"` (pt-BR);
+#' `"1 year and 3 months"` (en-US); conforme o idioma.
 #'
 #' @param age_days Idade em dias (vetor).
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Vetor de caractéres; `"—"` para valores inválidos.
 #' @export
-format_age_long <- function(age_days) {
+format_age_long <- function(age_days, lang = "pt-BR") {
   age_days <- as.numeric(age_days)
+  terms <- .age_terms(lang)
   vapply(age_days, function(d) {
     if (is.na(d) || d < 0) return("\u2014")
     if (d < 30) {
       n <- round(d)
-      if (n == 0) return("0 dias")
-      return(if (n == 1) "1 dia" else paste0(n, " dias"))
+      if (n == 0) return(paste0(0, " ", terms$days))
+      return(if (n == 1) paste(1, terms$day) else paste(n, terms$days))
     }
     months <- round(d / DAYS_PER_MONTH)
     if (months < 12) {
-      return(if (months <= 1) "1 m\u00eas" else paste0(months, " meses"))
+      return(if (months <= 1) {
+        paste(1, terms$month)
+      } else {
+        paste(months, terms$months)
+      })
     }
     years <- months %/% 12
     rem <- months %% 12
-    y_lab <- if (years == 1) "1 ano" else paste0(years, " anos")
+    y_lab <- if (years == 1) paste(1, terms$year) else paste(years, terms$years)
     if (rem == 0) return(y_lab)
-    m_lab <- if (rem == 1) "1 m\u00eas" else paste0(rem, " meses")
-    paste(y_lab, "e", m_lab)
+    m_lab <- if (rem == 1) paste(1, terms$month) else paste(rem, terms$months)
+    paste(y_lab, terms$and, m_lab)
+  }, character(1))
+}
+
+#' Formata data no padrão curto do idioma
+#'
+#' @param date Data (`Date` ou texto ISO/brasileiro).
+#' @param lang Código de idioma.
+#' @return Texto `dd/mm/aaaa` (padrão) ou `mm/dd/aaaa` para `en-US`; `"—"`
+#'   para `NA`.
+#' @export
+format_date_short <- function(date, lang = "pt-BR") {
+  d <- parse_date_flexible(date)
+  fmt <- if (identical(normalize_lang(lang), "en-US")) "%m/%d/%Y" else "%d/%m/%Y"
+  vapply(d, function(x) {
+    if (is.na(x)) "\u2014" else format(x, fmt)
   }, character(1))
 }

@@ -4,23 +4,6 @@
 # Os IDs refletem os módulos Shiny: profile-*, curve-*, measurements-*,
 # draft-* e plot-*.
 
-skip_app_if_no_browser <- function() {
-  skip_on_cran()
-  skip_if_not_installed("shinytest2")
-  skip_if_not_installed("chromote")
-  if (!nzchar(Sys.getenv("CHROMOTE_CHROME"))) {
-    candidates <- c(
-      Sys.which("chromium"), Sys.which("chromium-browser"),
-      Sys.which("google-chrome"), Sys.which("google-chrome-stable")
-    )
-    candidates <- candidates[nzchar(candidates)]
-    if (length(candidates) == 0) {
-      skip("Nenhum navegador Chromium/Chrome disponível para shinytest2.")
-    }
-    Sys.setenv(CHROMOTE_CHROME = unname(candidates[[1]]))
-  }
-}
-
 test_that("app tacrescendo: fluxo guiado, validação, gráfico e downloads", {
   skip_app_if_no_browser()
   app_dir <- find_app_root()

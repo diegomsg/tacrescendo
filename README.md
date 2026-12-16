@@ -1,5 +1,7 @@
 # Tacrescendo
 
+**Idiomas:** **Português (Brasil)** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Français](README.fr.md) · [Deutsch](README.de.md)
+
 Acompanhamento do crescimento infantil de **0 a 60 meses (0 a 5 anos)** com as
 curvas de referência da **OMS (WHO Child Growth Standards, 2006)** — as mesmas
 adotadas pela **Sociedade Brasileira de Pediatria (SBP)** e pelo **Ministério da
@@ -19,6 +21,7 @@ para servidor. A hospedagem é estática e gratuita no **GitHub Pages**.
 ## Sumário
 
 - [O que o app faz](#o-que-o-app-faz)
+- [Idiomas](#idiomas)
 - [Privacidade e arquitetura](#privacidade-e-arquitetura)
 - [Como usar](#como-usar)
 - [Como rodar localmente](#como-rodar-localmente)
@@ -60,6 +63,8 @@ para servidor. A hospedagem é estática e gratuita no **GitHub Pages**.
   `0.65`); avisa sobre limites biológicos de escore-Z da OMS, datas incoerentes,
   medições duplicadas e redução brusca de estatura. **Nada é apagado
   silenciosamente**: valores suspeitos ficam visíveis para revisão.
+- **Multi-idioma:** interface completa em português (Brasil, padrão), inglês
+  (EUA), espanhol, italiano, francês e alemão, com seletor no topo da página.
 - **Rascunho local opcional:** baixar/carregar CSV e salvar/restaurar no
   `localStorage` do próprio navegador, sem backend.
 - **Perímetro encefálico deliberadamente fora do escopo:** a medida exige fita
@@ -69,6 +74,33 @@ para servidor. A hospedagem é estática e gratuita no **GitHub Pages**.
 
 O gráfico exportado em PNG inclui automaticamente o rodapé com a fonte OMS e o
 aviso de que a interpretação diagnóstica é exclusiva do pediatra.
+
+---
+
+## Idiomas
+
+O app pode ser usado em **seis idiomas**, selecionáveis no canto superior
+direito da página:
+
+| Idioma | Código | README |
+| --- | --- | --- |
+| Português (Brasil) — padrão | `pt-BR` | `README.md` / `README.pt-BR.md` |
+| English (US) | `en-US` | [`README.en.md`](README.en.md) |
+| Español | `es` | [`README.es.md`](README.es.md) |
+| Italiano | `it` | [`README.it.md`](README.it.md) |
+| Français | `fr` | [`README.fr.md`](README.fr.md) |
+| Deutsch | `de` | [`README.de.md`](README.de.md) |
+
+- Todos os textos da interface, mensagens de validação, resumos, rótulos do
+  gráfico, rodapé clínico, guia de medição e notificações são traduzidos.
+- Os dicionários ficam em `inst/translations/<código>.json` (um JSON por idioma,
+  com as mesmas chaves), resolvidos por `R/i18n.R` (`tr()`, `normalize_lang()`,
+  `supported_languages()`), com fallback automático para `pt-BR`.
+- Números, datas e idades seguem o idioma: `en-US` usa ponto decimal e
+  `mm/dd/aaaa`; os demais usam vírgula decimal e `dd/mm/aaaa`.
+- A troca de idioma preserva os dados já preenchidos, o gráfico e o rascunho.
+- Os READMEs localizados seguem a convenção de código de idioma no nome do
+  arquivo (`README.<código>.md`), com seletor de idiomas no topo de cada um.
 
 ---
 
@@ -89,6 +121,7 @@ aviso de que a interpretação diagnóstica é exclusiva do pediatra.
 - **Organização em módulos Shiny:** `app.R` é apenas o orquestrador (carrega
   `R/`, monta os cartões das etapas e conecta os módulos). Cada etapa tem seu
   próprio arquivo com UI e server encapsulados:
+  - `R/i18n.R` — resolução de idioma, leitura dos dicionários JSON e `tr()`;
   - `R/mod_profile.R` — perfil (sexo, data de nascimento opcional);
   - `R/mod_curve.R` — métrica, janela etária e textos de apoio;
   - `R/mod_measurements.R` — linhas dinâmicas, resumo com Z/percentil e
@@ -157,8 +190,9 @@ Rscript -e 'httpuv::runStaticServer("docs")'
 # abra http://127.0.0.1:8080
 ```
 
-O script faz um *staging* mínimo (`app.R`, `R/`, `inst/extdata/`) antes de
-chamar `shinylive::export()`. Isso evita empacotar `tests/`, `data-raw/` e
+O script faz um *staging* mínimo (`app.R`, `R/`, `inst/extdata/`,
+`inst/translations/`) antes de chamar `shinylive::export()`. Isso evita
+empacotar `tests/`, `data-raw/` e
 `scripts/` no bundle WebAssembly e impede que dependências de desenvolvimento
 (`shinytest2`, `readxl`, `yaml`) sejam incluídas por engano.
 
@@ -191,6 +225,12 @@ testthat::test_local(filter = "age_utils|growth_math|validate_inputs|data")
   referência ao nascer/aos 5 anos.
 - `tests/testthat/test-draft_utils.R`: normalização de linhas, ida e volta
   CSV, padrões seguros e rejeição de arquivo inválido.
+- `tests/testthat/test-i18n.R`: completude e paridade das chaves entre os seis
+  idiomas, marcadores de formatação, normalização de códigos de idioma,
+  traduções de idade/números/datas, validações, resumo e gráfico em cada idioma.
+- `tests/testthat/test-app-i18n.R` (**shinytest2**): troca de idioma em tempo
+  real (en-US, de, es, it, fr), preservação dos dados preenchidos, handlers
+  dinâmicos (rascunho e PNG) após a troca e ausência de erros de JS.
 - `tests/testthat/test-app.R` (**shinytest2**): avisos permanentes e nota do
   perímetro encefálico; fluxo em etapas (com os IDs dos módulos `profile-*`,
   `curve-*`, `measurements-*`, `draft-*`, `plot-*`); entrada reativa e linha
@@ -340,7 +380,15 @@ tacrescendo/
 │   └── build_who_lms.R         # Gera inst/extdata/who_curves_0_60m.rds
 ├── inst/extdata/
 │   └── who_curves_0_60m.rds    # Curvas OMS pré-processadas (LMS + P3..P97)
+├── inst/translations/
+│   ├── pt-BR.json              # Dicionário português (padrão)
+│   ├── en-US.json              # English (US)
+│   ├── es.json                 # Español
+│   ├── it.json                 # Italiano
+│   ├── fr.json                 # Français
+│   └── de.json                 # Deutsch
 ├── R/
+│   ├── i18n.R                  # Idiomas suportados, dicionários JSON e tr()
 │   ├── age_utils.R             # Idade (datas, dias, meses, anos) e transição 24m
 │   ├── growth_math.R           # Carregamento, IMC, LMS (Z/percentil), formatação
 │   ├── validate_inputs.R       # Validação acolhedora e preparação da tabela
@@ -362,13 +410,21 @@ tacrescendo/
 │   ├── test-growth_math.R
 │   ├── test-validate_inputs.R
 │   ├── test-draft_utils.R
+│   ├── test-i18n.R
 │   ├── test-data.R
-│   └── test-app.R              # shinytest2
+│   ├── test-app.R              # shinytest2 (fluxo principal)
+│   └── test-app-i18n.R         # shinytest2 (troca de idioma)
 ├── app.R                       # Orquestrador enxuto dos módulos Shiny
 ├── DESCRIPTION                 # Metadados e dependências (WebR/Shinylive)
 ├── NAMESPACE                   # Gerado por roxygen2
 ├── LICENSE                     # MIT (código) + nota CC BY 4.0 (conteúdo)
-└── README.md
+├── README.md                   # Documentação principal (pt-BR)
+├── README.pt-BR.md             # Versão pt-BR com código de idioma explícito
+├── README.en.md                # English (US)
+├── README.es.md                # Español
+├── README.it.md                # Italiano
+├── README.fr.md                # Français
+└── README.de.md                # Deutsch
 ```
 
 `docs/` é gerado pelo CI (e por `scripts/export_shinylive.R`) e não é

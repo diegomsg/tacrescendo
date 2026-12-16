@@ -4,14 +4,17 @@
 \alias{format_age_short}
 \title{Formata idade de forma curta (para rótulos de gráfico)}
 \usage{
-format_age_short(age_days)
+format_age_short(age_days, lang = "pt-BR")
 }
 \arguments{
 \item{age_days}{Idade em dias (vetor).}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Vetor de caractéres; \code{"—"} para valores inválidos.
 }
 \description{
-Exemplos: \code{"12d"}, \code{"6m"}, \code{"1a 3m"}, \code{"2a"}.
+Exemplos: \code{"12d"}, \code{"6m"}, \code{"1a 3m"}, \code{"2a"} (pt-BR); \code{"6mo"},
+\code{"1y 3mo"} (en-US); \code{"12T"} (de); conforme o idioma.
 }

@@ -4,7 +4,10 @@
 \alias{window_choices}
 \title{Opções de janela etária do gráfico}
 \usage{
-window_choices()
+window_choices(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Vetor nomeado.

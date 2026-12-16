@@ -16,8 +16,9 @@
   if (is.na(d)) NULL else d
 }
 
-.measurement_row_ui <- function(ns, id, init = list()) {
+.measurement_row_ui <- function(ns, id, init = list(), lang = "pt-BR") {
   init <- init %||% list()
+  lang <- normalize_lang(lang)
   date_init <- .date_or_null(init$date)
   age_init <- .num_or_null(init$age_value)
   unit_init <- init$age_unit %||% "months"
@@ -35,42 +36,42 @@
       class = "tcr-row-fields",
       htmltools::tags$div(
         class = "tcr-field tcr-date-field",
-        title = "Data em que a medi\u00e7\u00e3o foi feita",
-        date_native_input(ns(paste0("date_", id)), "Data da medi\u00e7\u00e3o",
-                          value = date_init)
+        title = tr("measurements.row.date_title", lang),
+        date_native_input(
+          ns(paste0("date_", id)), tr("measurements.row.date", lang),
+          value = date_init
+        )
       ),
       htmltools::tags$div(
-        class = "tcr-field tcr-field-narrow tcr-age-field",
-        title = "Idade da crian\u00e7a no dia da medi\u00e7\u00e3o",
+        class = "tcr-field tcr-field-narrow tcr-age-field tcr-field-age",
+        title = tr("measurements.row.age_title", lang),
         shiny::numericInput(
-          ns(paste0("age_", id)), "Idade",
+          ns(paste0("age_", id)), tr("measurements.row.age", lang),
           value = age_init, min = 0, step = 1, width = "100%"
         )
       ),
       htmltools::tags$div(
-        class = "tcr-field tcr-field-narrow tcr-age-field",
-        title = "Unidade da idade informada",
+        class = "tcr-field tcr-field-narrow tcr-age-field tcr-field-unit",
+        title = tr("measurements.row.unit_title", lang),
         shiny::selectInput(
-          ns(paste0("age_unit_", id)), "Unidade",
-          choices = age_unit_choices(), selected = unit_init, width = "100%"
+          ns(paste0("age_unit_", id)), tr("measurements.row.unit", lang),
+          choices = age_unit_choices(lang), selected = unit_init,
+          selectize = FALSE, width = "100%"
         )
       ),
       htmltools::tags$div(
-        class = "tcr-field",
-        title = "Peso em quilogramas (ex.: 7,8)",
+        class = "tcr-field tcr-field-weight",
+        title = tr("measurements.row.weight_title", lang),
         shiny::numericInput(
-          ns(paste0("weight_", id)), "Peso (kg)",
+          ns(paste0("weight_", id)), tr("measurements.row.weight", lang),
           value = weight_init, min = 0, step = 0.1, width = "100%"
         )
       ),
       htmltools::tags$div(
-        class = "tcr-field",
-        title = paste(
-          "Comprimento (deitado, at\u00e9 2 anos) ou altura",
-          "(em p\u00e9, ap\u00f3s 2 anos), em cent\u00edmetros"
-        ),
+        class = "tcr-field tcr-field-height",
+        title = tr("measurements.row.height_title", lang),
         shiny::numericInput(
-          ns(paste0("height_", id)), "Comprimento/Altura (cm)",
+          ns(paste0("height_", id)), tr("measurements.row.height", lang),
           value = height_init, min = 0, step = 0.5, width = "100%"
         )
       ),
@@ -83,7 +84,7 @@
             "Shiny.setInputValue('%s', '%s', {priority: 'event'});",
             ns("remove_row"), id
           ),
-          "Remover"
+          tr("measurements.row.remove", lang)
         )
       )
     )
@@ -92,26 +93,35 @@
 
 # ---- Helpers de exibição do resumo -----------------------------------------
 
-.badge_level <- function(level) {
+.badge_level <- function(level, lang = "pt-BR") {
   if (identical(level, "error")) {
-    htmltools::tags$span(class = "tcr-badge tcr-badge-error", "Revisar")
+    htmltools::tags$span(
+      class = "tcr-badge tcr-badge-error",
+      tr("measurements.badge.error", lang)
+    )
   } else if (identical(level, "warning")) {
-    htmltools::tags$span(class = "tcr-badge tcr-badge-warning", "Vale conferir")
+    htmltools::tags$span(
+      class = "tcr-badge tcr-badge-warning",
+      tr("measurements.badge.warning", lang)
+    )
   } else {
-    htmltools::tags$span(class = "tcr-badge tcr-badge-ok", "Sem alertas")
+    htmltools::tags$span(
+      class = "tcr-badge tcr-badge-ok",
+      tr("measurements.badge.ok", lang)
+    )
   }
 }
 
-.value_cell <- function(value, z, p, valid, unit) {
+.value_cell <- function(value, z, p, valid, unit, lang = "pt-BR") {
   if (is.na(value) || !isTRUE(valid)) {
     return(htmltools::tags$span(class = "tcr-placeholder", "\u2014"))
   }
   htmltools::tags$div(
-    htmltools::tags$strong(paste(format_num_pt(value, 1), unit)),
+    htmltools::tags$strong(paste(format_num_pt(value, 1, lang = lang), unit)),
     htmltools::tags$br(),
     htmltools::tags$small(
       class = "tcr-help",
-      paste0("Z ", format_z(z), " \u00b7 ", format_percentile(p))
+      paste0("Z ", format_z(z, lang), " \u00b7 ", format_percentile(p))
     )
   )
 }
@@ -130,7 +140,7 @@ mod_measurements_ui <- function(id) {
     htmltools::tags$div(
       class = "mt-2",
       shiny::actionButton(
-        ns("add_row"), "+ Adicionar medi\u00e7\u00e3o", class = "btn-primary"
+        ns("add_row"), tr("measurements.add"), class = "btn-primary"
       )
     ),
     shiny::uiOutput(ns("summary_table")),
@@ -148,9 +158,12 @@ mod_measurements_ui <- function(id) {
 #'   `collect_rows()` (lê os inputs atuais para rascunho) e
 #'   `replace_rows()` (substitui as linhas ao carregar um rascunho).
 #' @noRd
-mod_measurements_server <- function(id, profile, curves) {
+mod_measurements_server <- function(id, profile, curves, lang = NULL) {
+  lang_fn <- if (is.null(lang)) function() "pt-BR" else lang
+
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
+    current_lang <- shiny::reactive(normalize_lang(lang_fn()))
 
     rows_rv <- shiny::reactiveVal("r1")
     row_init_rv <- shiny::reactiveVal(list())
@@ -188,9 +201,10 @@ mod_measurements_server <- function(id, profile, curves) {
       shiny::isolate({
         ids <- rows_rv()
         inits <- row_init_rv()
+        l <- current_lang()
       })
       lapply(ids, function(rid) {
-        .measurement_row_ui(ns, rid, inits[[rid]] %||% list())
+        .measurement_row_ui(ns, rid, inits[[rid]] %||% list(), l)
       })
     })
 
@@ -198,7 +212,7 @@ mod_measurements_server <- function(id, profile, curves) {
       ids <- rows_rv()
       if (length(ids) >= 30) {
         shiny::showNotification(
-          "Limite de 30 medi\u00e7\u00f5es por rascunho.",
+          tr("measurements.limit", current_lang()),
           type = "warning", duration = 4
         )
         return()
@@ -206,7 +220,8 @@ mod_measurements_server <- function(id, profile, curves) {
       rid <- new_row_id()
       shiny::insertUI(
         selector = rows_selector, where = "beforeEnd",
-        ui = .measurement_row_ui(ns, rid, list()), immediate = TRUE
+        ui = .measurement_row_ui(ns, rid, list(), current_lang()),
+        immediate = TRUE
       )
       rows_rv(c(ids, rid))
     })
@@ -227,7 +242,8 @@ mod_measurements_server <- function(id, profile, curves) {
         ids <- new_id
         shiny::insertUI(
           selector = rows_selector, where = "beforeEnd",
-          ui = .measurement_row_ui(ns, new_id, list()), immediate = TRUE
+          ui = .measurement_row_ui(ns, new_id, list(), current_lang()),
+          immediate = TRUE
         )
       }
       rows_rv(ids)
@@ -265,41 +281,31 @@ mod_measurements_server <- function(id, profile, curves) {
       prof <- profile$values()
       prepare_measurements(
         measurements_raw(),
-        dob = prof$dob_effective, sex = prof$sex, lms_data = curves
+        dob = prof$dob_effective, sex = prof$sex, lms_data = curves,
+        lang = current_lang()
       )
     })
 
     output$table_mode_help <- shiny::renderUI({
+      l <- current_lang()
       prof <- profile$values()
-      if (isTRUE(prof$use_dates)) {
-        txt <- paste(
-          "Informe a data de cada medi\u00e7\u00e3o. A idade \u00e9 calculada",
-          "automaticamente a partir da data de nascimento."
-        )
-      } else if (!is.na(prof$dob_effective)) {
-        txt <- paste(
-          "Informe a idade de cada medi\u00e7\u00e3o em dias, meses ou anos.",
-          "Preencha apenas o que voc\u00ea tem: s\u00f3 peso, s\u00f3 altura ou os dois."
-        )
+      txt <- if (isTRUE(prof$use_dates)) {
+        tr("measurements.table_help_dates", l)
       } else {
-        txt <- paste(
-          "Voc\u00ea pode informar a data de nascimento na etapa 1 para calcular",
-          "a idade automaticamente. Enquanto isso, informe a idade em dias,",
-          "meses ou anos em cada medi\u00e7\u00e3o. Preencha apenas o que tem:",
-          "s\u00f3 peso, s\u00f3 altura ou os dois."
-        )
+        tr("measurements.table_help_age", l)
       }
       htmltools::p(class = "tcr-help", txt)
     })
 
     # ---- Resumo tabular ----------------------------------------------------
     output$summary_table <- shiny::renderUI({
+      l <- current_lang()
       prep <- prepared()
       keep <- which(!prep$empty)
       if (length(keep) == 0) {
         return(htmltools::p(
           class = "tcr-placeholder",
-          "Preencha uma medi\u00e7\u00e3o acima para ver o resumo."
+          tr("measurements.summary_placeholder", l)
         ))
       }
       body_rows <- lapply(keep, function(i) {
@@ -309,7 +315,7 @@ mod_measurements_server <- function(id, profile, curves) {
             htmltools::tagList(
               htmltools::tags$br(),
               htmltools::tags$small(
-                class = "tcr-help", format(prep$date[i], "%d/%m/%Y")
+                class = "tcr-help", format_date_short(prep$date[i], l)
               )
             )
           }
@@ -318,17 +324,17 @@ mod_measurements_server <- function(id, profile, curves) {
           htmltools::tags$td(age_cell),
           htmltools::tags$td(.value_cell(
             prep$weight_kg[i], prep$weight_z[i], prep$weight_pct[i],
-            prep$weight_valid[i], "kg"
+            prep$weight_valid[i], "kg", l
           )),
           htmltools::tags$td(.value_cell(
             prep$height_cm[i], prep$height_z[i], prep$height_pct[i],
-            prep$height_valid[i], "cm"
+            prep$height_valid[i], "cm", l
           )),
           htmltools::tags$td(.value_cell(
             prep$bmi[i], prep$bmi_z[i], prep$bmi_pct[i],
-            prep$bmi_valid[i], "kg/m\u00b2"
+            prep$bmi_valid[i], "kg/m\u00b2", l
           )),
-          htmltools::tags$td(.badge_level(prep$level[i]))
+          htmltools::tags$td(.badge_level(prep$level[i], l))
         )
       })
       htmltools::tags$div(
@@ -337,26 +343,24 @@ mod_measurements_server <- function(id, profile, curves) {
           class = "tcr-table",
           htmltools::tags$thead(
             htmltools::tags$tr(
-              htmltools::tags$th("Idade"),
-              htmltools::tags$th("Peso"),
-              htmltools::tags$th("Comprimento/Altura"),
-              htmltools::tags$th("IMC"),
-              htmltools::tags$th("Situa\u00e7\u00e3o")
+              htmltools::tags$th(tr("measurements.table.age", l)),
+              htmltools::tags$th(tr("measurements.table.weight", l)),
+              htmltools::tags$th(tr("measurements.table.height", l)),
+              htmltools::tags$th(tr("measurements.table.bmi", l)),
+              htmltools::tags$th(tr("measurements.table.status", l))
             )
           ),
           htmltools::tags$tbody(body_rows)
         ),
         htmltools::tags$p(
           class = "tcr-help",
-          paste(
-            "Z = escore-Z e P = percentil estimado (m\u00e9todo LMS, OMS 2006).",
-            "Valores s\u00e3o apenas refer\u00eancia de acompanhamento."
-          )
+          tr("measurements.table.note", l)
         )
       )
     })
 
     output$validation_messages <- shiny::renderUI({
+      l <- current_lang()
       prep <- prepared()
       keep <- which(!prep$empty)
       if (length(keep) == 0) return(NULL)
@@ -368,7 +372,8 @@ mod_measurements_server <- function(id, profile, curves) {
       make_list <- function(rows) {
         items <- unlist(lapply(rows, function(i) {
           prefix <- if (multi) {
-            sprintf("Medi\u00e7\u00e3o %d: ", idx_in_view[[as.character(i)]])
+            tr("measurements.validation.row_prefix", l,
+               idx_in_view[[as.character(i)]])
           } else {
             ""
           }
@@ -386,14 +391,18 @@ mod_measurements_server <- function(id, profile, curves) {
       if (length(err_rows) > 0) {
         out[[length(out) + 1]] <- htmltools::tags$div(
           class = "tcr-alert tcr-alert-error",
-          htmltools::tags$strong("Revisar antes de usar estes valores:"),
+          htmltools::tags$strong(
+            tr("measurements.validation.errors_title", l)
+          ),
           make_list(err_rows)
         )
       }
       if (length(warn_rows) > 0) {
         out[[length(out) + 1]] <- htmltools::tags$div(
           class = "tcr-alert tcr-alert-warning",
-          htmltools::tags$strong("Vale conferir (nada foi apagado):"),
+          htmltools::tags$strong(
+            tr("measurements.validation.warnings_title", l)
+          ),
           make_list(warn_rows)
         )
       }
@@ -436,14 +445,48 @@ mod_measurements_server <- function(id, profile, curves) {
       inits <- stats::setNames(rows, ids)
       row_init_rv(inits)
       rows_rv(ids)
+      l <- current_lang()
       for (rid in ids) {
         shiny::insertUI(
           selector = rows_selector, where = "beforeEnd",
-          ui = .measurement_row_ui(ns, rid, inits[[rid]]), immediate = TRUE
+          ui = .measurement_row_ui(ns, rid, inits[[rid]], l),
+          immediate = TRUE
         )
       }
       invisible(ids)
     }
+
+    # Traduz in-place o botão de adicionar e os rótulos/unidades/botões das
+    # linhas existentes, sem recriar os inputs (preserva valores e estado)
+    shiny::observeEvent(current_lang(), {
+      l <- current_lang()
+      shiny::updateActionButton(
+        session, "add_row", label = tr("measurements.add", l)
+      )
+      unit_labels <- age_unit_choices(l)
+      session$sendCustomMessage(
+        "tcr_translate_rows",
+        list(
+          labels = list(
+            date = tr("measurements.row.date", l),
+            age = tr("measurements.row.age", l),
+            unit = tr("measurements.row.unit", l),
+            weight = tr("measurements.row.weight", l),
+            height = tr("measurements.row.height", l),
+            remove = tr("measurements.row.remove", l)
+          ),
+          titles = list(
+            date = tr("measurements.row.date_title", l),
+            age = tr("measurements.row.age_title", l),
+            unit = tr("measurements.row.unit_title", l),
+            weight = tr("measurements.row.weight_title", l),
+            height = tr("measurements.row.height_title", l)
+          ),
+          units = as.list(stats::setNames(names(unit_labels),
+                                          unname(unit_labels)))
+        )
+      )
+    }, ignoreInit = TRUE)
 
     list(
       prepared = prepared,

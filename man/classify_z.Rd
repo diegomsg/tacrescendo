@@ -4,12 +4,14 @@
 \alias{classify_z}
 \title{Classificação textual e nível de atenção a partir do escore-Z}
 \usage{
-classify_z(z, metric = c("weight", "length_height", "bmi"))
+classify_z(z, metric = c("weight", "length_height", "bmi"), lang = "pt-BR")
 }
 \arguments{
 \item{z}{Escore-Z (vetor).}
 
 \item{metric}{\code{"weight"}, \code{"length_height"} ou \code{"bmi"}.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 \code{data.frame} com \code{label} e \code{level} (\code{"ok"} ou \code{"atencao"}).

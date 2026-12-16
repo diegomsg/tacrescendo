@@ -92,16 +92,17 @@
 #' @param sex `"boys"` ou `"girls"`.
 #' @param metric `"weight"`, `"length_height"` ou `"bmi"`.
 #' @param window Janela etária: `"0-2"` (0 a 24 meses) ou `"0-5"` (0 a 60 meses).
+#' @param lang Código de idioma (padrão `"pt-BR"`).
 #' @return Lista com `curves`, `points` e metadados do gráfico.
 #' @export
 growth_plot_data <- function(lms_data, prepared = NULL, sex, metric,
-                             window = c("0-2", "0-5")) {
+                             window = c("0-2", "0-5"), lang = "pt-BR") {
   window <- match.arg(window)
   metric <- match.arg(metric, c("weight", "length_height", "bmi"))
   sex <- match.arg(sex, c("boys", "girls"))
   curves <- curves_df(lms_data)
   max_days <- if (window == "0-2") 730 else 1856
-  info <- metric_info(metric)
+  info <- metric_info(metric, lang)
 
   cur <- curves[curves$metric == metric & curves$sex == sex &
                   curves$age_days <= max_days, , drop = FALSE]
@@ -128,12 +129,13 @@ growth_plot_data <- function(lms_data, prepared = NULL, sex, metric,
       value <- as.numeric(sub[[cols[[1]]]])
       unit <- info$unit
       label <- paste0(
-        sub$age_short, " \u2022 ", format_num_pt(value, 1),
+        format_age_short(sub$age_days, lang), " \u2022 ",
+        format_num_pt(value, 1, lang = lang),
         if (nzchar(unit)) paste0(" ", unit) else ""
       )
       date_label <- ifelse(
         is.na(sub$date), "",
-        format(sub$date, "%d/%m/%Y")
+        format_date_short(sub$date, lang)
       )
       pts <- data.frame(
         id = sub$id,
@@ -156,6 +158,7 @@ growth_plot_data <- function(lms_data, prepared = NULL, sex, metric,
     window = window,
     max_days = max_days,
     max_months = if (window == "0-2") 24 else ceiling(max(cur$age_months, na.rm = TRUE)),
+    lang = normalize_lang(lang),
     info = info
   )
 }
@@ -167,18 +170,22 @@ growth_plot_data <- function(lms_data, prepared = NULL, sex, metric,
 #' @return Objeto `ggplot`.
 #' @export
 build_growth_plot <- function(lms_data, prepared = NULL, sex, metric,
-                              window = c("0-2", "0-5"), for_export = FALSE) {
-  pd <- growth_plot_data(lms_data, prepared, sex, metric, window)
+                              window = c("0-2", "0-5"), for_export = FALSE,
+                              lang = "pt-BR") {
+  pd <- growth_plot_data(lms_data, prepared, sex, metric, window, lang)
   cur <- pd$curves
   pts <- pd$points
   info <- pd$info
   pal <- .plot_palette
+  lang <- pd$lang
+  window_key <- gsub("-", "_", pd$window, fixed = TRUE)
 
-  sex_label <- if (sex == "boys") "Menino" else "Menina"
-  window_label <- if (pd$window == "0-2") "0 a 2 anos" else "0 a 5 anos"
-  title <- paste0(info$label, " por idade")
-  subtitle <- paste0(sex_label, " \u2022 ", window_label,
-                     " \u2022 refer\u00eancia OMS (2006)")
+  sex_label <- tr(paste0("common.", if (sex == "boys") "boy" else "girl"), lang)
+  window_label <- tr(paste0("plot.window.", window_key), lang)
+  title <- tr(paste0("plot.title.", metric), lang)
+  subtitle <- paste(
+    sex_label, "\u2022", window_label, "\u2022", tr("plot.reference", lang)
+  )
 
   # ---- Limites do eixo Y incluindo as medições -----------------------------
   y_vals <- c(cur$P3, cur$P97, if (nrow(pts) > 0) pts$value)
@@ -240,7 +247,7 @@ build_growth_plot <- function(lms_data, prepared = NULL, sex, metric,
       ) +
       ggplot2::annotate(
         "text", x = cutoff_months + 0.7, y = ylim[[2]] - 0.02 * yspan,
-        label = "24 meses: comprimento deitado \u2192 altura em p\u00e9",
+        label = tr("plot.transition", lang),
         hjust = 0, vjust = 1, size = 2.9, color = pal$muted
       )
   }
@@ -274,14 +281,15 @@ build_growth_plot <- function(lms_data, prepared = NULL, sex, metric,
     ggplot2::scale_fill_manual(
       name = NULL,
       breaks = c("faixa_central", "faixa_externa"),
-      labels = c("P15\u2013P85 (faixa central)",
-                 "P3\u2013P15 e P85\u2013P97 (faixas externas)"),
+      labels = c(tr("plot.legend.central", lang),
+                 tr("plot.legend.outer", lang)),
       values = c(faixa_central = pal$central, faixa_externa = pal$outer)
     ) +
     ggplot2::scale_color_manual(
       name = NULL,
       breaks = c("mediana", "medicoes"),
-      labels = c("P50 (mediana)", "Suas medi\u00e7\u00f5es"),
+      labels = c(tr("plot.legend.median", lang),
+                 tr("plot.legend.measurements", lang)),
       values = c(mediana = pal$median, medicoes = pal$child)
     ) +
     ggplot2::scale_x_continuous(
@@ -297,13 +305,11 @@ build_growth_plot <- function(lms_data, prepared = NULL, sex, metric,
     ggplot2::labs(
       title = title,
       subtitle = subtitle,
-      x = "Idade (meses)",
+      x = tr("plot.x_label", lang),
       y = info$axis_label,
       caption = paste0(
-        "Fonte: WHO Child Growth Standards (2006) \u2014 par\u00e2metros LMS p\u00fablicos ",
-        "(OMS/SBP/Minist\u00e9rio da Sa\u00fade).\n",
-        "Apenas vis\u00e3o geral de acompanhamento. ",
-        "A interpreta\u00e7\u00e3o diagn\u00f3stica deve ser feita pelo pediatra."
+        tr("plot.caption.line1", lang), "\n",
+        tr("plot.caption.line2", lang)
       )
     ) +
     ggplot2::guides(
@@ -338,18 +344,17 @@ build_growth_plot <- function(lms_data, prepared = NULL, sex, metric,
 #' Nome de arquivo sugerido para o PNG exportado
 #'
 #' @inheritParams growth_plot_data
-#' @return Nome de arquivo sem diretório.
+#' @return Nome de arquivo sem diretório, com slugs no idioma escolhido.
 #' @export
-growth_plot_filename <- function(sex, metric, window = c("0-2", "0-5")) {
+growth_plot_filename <- function(sex, metric, window = c("0-2", "0-5"),
+                                 lang = "pt-BR") {
   window <- match.arg(window)
   metric <- match.arg(metric, c("weight", "length_height", "bmi"))
   sex <- match.arg(sex, c("boys", "girls"))
-  slug <- switch(metric,
-    weight = "peso",
-    length_height = "comprimento-altura",
-    bmi = "imc"
-  )
-  sex_slug <- if (sex == "boys") "menino" else "menina"
-  win_slug <- if (window == "0-2") "0a2anos" else "0a5anos"
-  paste0("tacrescendo-", slug, "-", sex_slug, "-", win_slug, ".png")
+  lang <- normalize_lang(lang)
+  slug <- tr(paste0("plot.filename.metric.", metric), lang)
+  sex_slug <- tr(paste0("plot.filename.sex.", sex), lang)
+  window_key <- gsub("-", "_", window, fixed = TRUE)
+  win_slug <- tr(paste0("plot.filename.window.", window_key), lang)
+  tr("plot.filename.template", lang, slug, sex_slug, win_slug)
 }

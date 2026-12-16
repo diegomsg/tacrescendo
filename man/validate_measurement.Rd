@@ -11,7 +11,8 @@ validate_measurement(
   sex = NULL,
   lms_data = NULL,
   limits = NULL,
-  check_age = TRUE
+  check_age = TRUE,
+  lang = "pt-BR"
 )
 }
 \arguments{
@@ -28,6 +29,8 @@ validate_measurement(
 \item{limits}{Limites de escore-Z \code{c(min, max)}; padrão conforme a métrica.}
 
 \item{check_age}{Se \code{TRUE}, valida também a idade em dias.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista de validação (\code{ok}, \code{level}, \code{messages}, \code{z}).

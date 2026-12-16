@@ -4,10 +4,12 @@
 \alias{metric_info}
 \title{Metadados de exibição de cada métrica}
 \usage{
-metric_info(metric)
+metric_info(metric, lang = "pt-BR")
 }
 \arguments{
 \item{metric}{\code{"weight"}, \code{"length_height"} ou \code{"bmi"}.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Lista com \code{label}, \code{axis_label}, \code{unit} e \code{unit_short}.

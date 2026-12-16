@@ -4,7 +4,10 @@
 \alias{age_unit_choices}
 \title{Opções de unidade de idade}
 \usage{
-age_unit_choices()
+age_unit_choices(lang = "pt-BR")
+}
+\arguments{
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
 Vetor nomeado.

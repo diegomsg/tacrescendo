@@ -4,13 +4,15 @@
 \alias{metric_help}
 \title{Texto de apoio para a métrica escolhida}
 \usage{
-metric_help(metric)
+metric_help(metric, lang = "pt-BR")
 }
 \arguments{
 \item{metric}{\code{"weight"}, \code{"length_height"} ou \code{"bmi"}.}
+
+\item{lang}{Código de idioma (padrão \code{"pt-BR"}).}
 }
 \value{
-Texto em português.
+Texto no idioma escolhido.
 }
 \description{
 Texto de apoio para a métrica escolhida
