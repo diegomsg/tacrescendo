@@ -1,0 +1,62 @@
+name: Publicar no GitHub Pages (Shinylive)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "release"
+          use-public-rspm: true
+
+      - name: Instalar dependências leves (compatíveis com WebR/Shinylive)
+        run: |
+          Rscript -e 'options(timeout = 900); install.packages(c(
+            "shiny", "bslib", "ggplot2", "dplyr", "jsonlite",
+            "testthat", "shinytest2", "pkgload", "shinylive"
+          ))'
+
+      - name: Rodar testes unitários e de interface (testthat + shinytest2)
+        run: |
+          Rscript -e 'testthat::test_local(stop_on_failure = TRUE)'
+
+      - name: Exportar app com Shinylive (WebAssembly)
+        run: Rscript scripts/export_shinylive.R
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar artefato estático (docs/)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

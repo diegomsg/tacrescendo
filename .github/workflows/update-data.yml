@@ -1,0 +1,72 @@
+name: Atualizar dados públicos da OMS
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mensalmente (dia 1, 06:00 UTC) para detectar revisões das planilhas da OMS
+    - cron: "0 6 1 * *"
+  push:
+    paths:
+      - "data-raw/**"
+      - ".github/workflows/update-data.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "release"
+          use-public-rspm: true
+
+      - name: Instalar dependências do pipeline
+        run: |
+          Rscript -e 'options(timeout = 600); install.packages(c(
+            "readxl", "yaml", "digest", "testthat", "pkgload",
+            "shiny", "bslib", "ggplot2", "dplyr", "jsonlite"
+          ))'
+
+      - name: Baixar, validar e consolidar parâmetros LMS da OMS
+        run: Rscript data-raw/build_who_lms.R
+
+      - name: Rodar testes de dados, matemática e validação
+        run: |
+          Rscript -e 'testthat::test_local(
+            filter = "data|age_utils|growth_math|validate_inputs",
+            stop_on_failure = TRUE
+          )'
+
+      - name: Abrir Pull Request se os artefatos mudarem
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore(dados): atualiza parâmetros LMS públicos da OMS"
+          title: "chore(dados): atualiza parâmetros LMS públicos da OMS"
+          body: |
+            Atualização automática dos artefatos derivados das planilhas públicas
+            da OMS (WHO Child Growth Standards, 2006).
+
+            Validações executadas por `data-raw/build_who_lms.R`:
+            - download das planilhas oficiais de LMS e de percentis (6 indicadores);
+            - conferência de checksum SHA-256 versionado em `data-raw/sources.yml`;
+            - esquema, intervalo de 0 a 1856 dias e ausência de valores faltantes;
+            - recálculo de P3/P15/P50/P85/P97 pela fórmula LMS e comparação com as
+              planilhas oficiais de percentis;
+            - ordem crescente dos percentis e valores plausíveis ao nascer/aos 60 meses;
+            - testes de dados, matemática e validação (`testthat`).
+
+            Se o checksum falhar, o pipeline para e exige revisão manual das novas
+            planilhas (ver README, seção "Atualizando os dados").
+          branch: chore/atualiza-dados-oms
+          delete-branch: true
+          add-paths: |
+            inst/extdata/who_curves_0_60m.rds
+            data-raw/sources.yml

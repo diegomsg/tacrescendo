@@ -1,0 +1,30 @@
+Package: tacrescendo
+Title: Acompanhamento do Crescimento Infantil de 0 a 60 Meses
+Version: 0.1.0
+Authors@R:
+    person("Tacrescendo", "Contributors", role = c("aut", "cre"))
+Description: Aplicativo Shiny executado inteiramente no navegador (Shinylive
+    e WebR) para acompanhar o crescimento de crianças de 0 a 60 meses com as
+    curvas de referencia da Organizacao Mundial da Saude (WHO Child Growth
+    Standards, 2006). Calcula IMC, escore-Z e percentis pelo metodo LMS,
+    valida unidades e limites biologicos com mensagens acolhedoras e exporta
+    graficos em PNG com rotulos e aviso de interpretacao pediatrica. Nenhum
+    dado pessoal sai do dispositivo do usuario.
+License: MIT
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports:
+    shiny,
+    bslib,
+    ggplot2,
+    dplyr,
+    jsonlite
+Suggests:
+    testthat (>= 3.0.0),
+    shinytest2,
+    pkgload
+Config/testthat/edition: 3
+Config/testthat/parallel: false
+URL: https://github.com/tacrescendo/tacrescendo
+BugReports: https://github.com/tacrescendo/tacrescendo/issues
+Config/roxygen2/version: 8.1.0

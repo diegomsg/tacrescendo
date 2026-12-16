@@ -1,0 +1,19 @@
+# Build estático do Shinylive (gerado no CI)
+docs/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+renv/library/
+
+# Sistema
+.DS_Store
+Thumbs.db
+node_modules/
+
+# Testes (artefatos temporários)
+tests/testthat/_snaps/**/*.new
+tests/testthat/*.Rout
+tests/testthat/*.Rout.fail

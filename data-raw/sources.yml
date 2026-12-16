@@ -1,0 +1,105 @@
+# Fontes públicas oficiais utilizadas pelo Tacrescendo
+# ---------------------------------------------------------------------------
+# Todas as curvas de 0 a 60 meses (0 a 1856 dias) derivam do WHO Child Growth
+# Standards (2006), o mesmo padrão adotado pela Sociedade Brasileira de
+# Pediatria (SBP) e pelo Ministério da Saúde na Caderneta da Criança.
+#
+# Cada conjunto abaixo aponta para duas planilhas públicas da OMS:
+#   - zscore:      parâmetros L, M, S e escores-Z por dia de idade;
+#   - percentiles: percentis oficiais (usados para conferência de integridade
+#                  dos percentis calculados pela fórmula LMS).
+#
+# Os checksums SHA-256 ficam versionados aqui. Se a OMS publicar uma revisão
+# das planilhas, o pipeline falha de forma explícita (ver README, seção
+# "Atualizando os dados"). Para aceitar uma nova versão após revisão manual:
+#   TACRESCENDO_UPDATE_CHECKSUMS=true Rscript data-raw/build_who_lms.R
+
+source: "WHO Child Growth Standards (2006)"
+release_year: 2006
+
+reference_url: "https://www.who.int/tools/child-growth-standards/standards"
+methods_url: "https://www.who.int/publications/i/item/924154693X"
+readme_sas_url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/software/readme-sas.pdf?sfvrsn=5308a21e_2"
+
+indicator_pages:
+  weight: "https://www.who.int/tools/child-growth-standards/standards/weight-for-age"
+  length_height: "https://www.who.int/tools/child-growth-standards/standards/length-height-for-age"
+  bmi: "https://www.who.int/toolkits/child-growth-standards/standards/body-mass-index-for-age-bmi-for-age"
+
+# Limites de plausibilidade biológica (referência OMS / igrowup) usados na
+# camada de validação da interface. Nunca apagam dados silenciosamente.
+zscore_limits:
+  weight: [-6, 5]
+  length_height: [-6, 6]
+  bmi: [-5, 5]
+
+# Transição oficial: dia 0..730 = comprimento deitado; dia 731..1856 = altura em pé.
+length_height_cutoff_days: 731
+
+expected:
+  rows_per_dataset: 1857
+  first_day: 0
+  last_day: 1856
+  days_per_month: 30.4375
+  percentiles: ["P3", "P15", "P50", "P85", "P97"]
+
+datasets:
+  - id: wfa_boys
+    metric: weight
+    sex: boys
+    zscore:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/expanded-tables/wfa-boys-zscore-expanded-tables.xlsx?sfvrsn=65cce121_10"
+      sha256: "b5b4748c6bfa5230e2eddafa1767629c349178b08d457f400b59422b8bfef86c"
+    percentiles:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/expanded-tables/wfa-boys-percentiles-expanded-tables.xlsx?sfvrsn=c2f79259_11"
+      sha256: "c4e251201c6cd352fbdd7797a7a298aff8c78b7525bd242fedec4494f3ccb095"
+
+  - id: wfa_girls
+    metric: weight
+    sex: girls
+    zscore:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/expanded-tables/wfa-girls-zscore-expanded-tables.xlsx?sfvrsn=f01bc813_10"
+      sha256: "ee3ae12cb96c6c5541cdf43665c03ce6c984f877859a183a5f6104eb06a49a6e"
+    percentiles:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/expanded-tables/wfa-girls-percentiles-expanded-tables.xlsx?sfvrsn=54cfa5e8_9"
+      sha256: "5bdfd79de222d0f660c1662adc02995e879374f5b3260571a357a2ec771da629"
+
+  - id: lhfa_boys
+    metric: length_height
+    sex: boys
+    zscore:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/length-height-for-age/expandable-tables/lhfa-boys-zscore-expanded-tables.xlsx?sfvrsn=7b4a3428_12"
+      sha256: "c4b1c9029ab9751a5f0888e32f35c7c0287a16d361885cf911ecf23b3f7f6b4f"
+    percentiles:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/length-height-for-age/expandable-tables/lhfa-boys-percentiles-expanded-tables.xlsx?sfvrsn=bc36d818_9"
+      sha256: "8e163405223fcdf749f6689a8b8233d15182117c8a8b87f46c957fcfc498c7f2"
+
+  - id: lhfa_girls
+    metric: length_height
+    sex: girls
+    zscore:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/length-height-for-age/expandable-tables/lhfa-girls-zscore-expanded-tables.xlsx?sfvrsn=27f1e2cb_10"
+      sha256: "6aa2876319449a6b1f4d825848128902114ff53c67b92b86a0c5140846013059"
+    percentiles:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/length-height-for-age/expandable-tables/lhfa-girls-percentiles-expanded-tables.xlsx?sfvrsn=478569a5_9"
+      sha256: "92b5b0306d87f32eeb1d0c68f32aceda55121ff9a2600af517ba2a5b8dc84851"
+
+  - id: bfa_boys
+    metric: bmi
+    sex: boys
+    zscore:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/body-mass-index-for-age/expanded-tables/bfa-boys-zscore-expanded-tables.xlsx?sfvrsn=f8e1fbe2_10"
+      sha256: "58dcb2abea0e04b1c4f8ad3511d05ec1bea03741f230ac127b93f929e4cc6fc8"
+    percentiles:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/body-mass-index-for-age/expanded-tables/bfa-boys-percentiles-expanded-tables.xlsx?sfvrsn=aec7ec8d_9"
+      sha256: "b4b0fdf7d8613e6035a91910e5f554a28276d415ab066c8d49da1521a5cb38a3"
+
+  - id: bfa_girls
+    metric: bmi
+    sex: girls
+    zscore:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/body-mass-index-for-age/expanded-tables/bfa-girls-zscore-expanded-tables.xlsx?sfvrsn=ae4cb8d1_12"
+      sha256: "d3817262a383cdd02553b004f1c6110527d30b729c70501d032e71caadc17529"
+    percentiles:
+      url: "https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/body-mass-index-for-age/expanded-tables/bfa-girls-percentiles-expanded-tables.xlsx?sfvrsn=e9395fe_9"
+      sha256: "b89cfc51dd733f48e63d56d9f66016ccfed7156774b23c745f0f25e909c75e47"
