@@ -86,6 +86,21 @@ aviso de que a interpretação diagnóstica é exclusiva do pediatra.
 - **Front-end:** Shiny + `bslib` + `ggplot2` + `dplyr` + `jsonlite` — pacotes
   leves e disponíveis no repositório WebR. Não há dependência de `rhandsontable`,
   `DT` ou outros widgets pesados; a tabela de medições é nativa e reativa.
+- **Organização em módulos Shiny:** `app.R` é apenas o orquestrador (carrega
+  `R/`, monta os cartões das etapas e conecta os módulos). Cada etapa tem seu
+  próprio arquivo com UI e server encapsulados:
+  - `R/mod_profile.R` — perfil (sexo, data de nascimento opcional);
+  - `R/mod_curve.R` — métrica, janela etária e textos de apoio;
+  - `R/mod_measurements.R` — linhas dinâmicas, resumo com Z/percentil e
+    validações;
+  - `R/mod_draft.R` — rascunho local (CSV e `localStorage`);
+  - `R/mod_plot.R` — resumo da última medição, gráfico e PNG.
+
+  Os módulos se comunicam por reativos e listas de retorno (`values`,
+  `prepared`, `collect_rows()`, `replace_rows()`, `set_profile()`,
+  `set_curve()`), mantendo a lógica pura (`age_utils`, `growth_math`,
+  `validate_inputs`, `plot_growth`, `draft_utils`) independente do Shiny e
+  testável sem navegador.
 
 ---
 
@@ -174,11 +189,14 @@ testthat::test_local(filter = "age_utils|growth_math|validate_inputs|data")
 - `tests/testthat/test-data.R`: integridade do conjunto consolidado (6 curvas ×
   1857 dias), percentis em ordem, `measure_type` na transição e valores de
   referência ao nascer/aos 5 anos.
+- `tests/testthat/test-draft_utils.R`: normalização de linhas, ida e volta
+  CSV, padrões seguros e rejeição de arquivo inválido.
 - `tests/testthat/test-app.R` (**shinytest2**): avisos permanentes e nota do
-  perímetro encefálico; fluxo em etapas; entrada reativa e linha dinâmica;
-  resumo com Z/percentil/IMC; validações visuais; download de PNG (assinatura e
-  dimensões); modo datas; download/reimportação de CSV; rascunho no
-  `localStorage`; remoção de linha.
+  perímetro encefálico; fluxo em etapas (com os IDs dos módulos `profile-*`,
+  `curve-*`, `measurements-*`, `draft-*`, `plot-*`); entrada reativa e linha
+  dinâmica; resumo com Z/percentil/IMC; validações visuais; download de PNG
+  (assinatura e dimensões); modo datas; download/reimportação de CSV; rascunho
+  no `localStorage`; remoção de linha.
 - O export Shinylive também foi validado manualmente em Chromium headless
   (WebAssembly): cálculo de Z/percentil, gráfico renderizado, validação de
   unidades e download de PNG 1440 × 1056 gerado pelo Cairo do WebR.
@@ -325,7 +343,14 @@ tacrescendo/
 │   ├── growth_math.R           # Carregamento, IMC, LMS (Z/percentil), formatação
 │   ├── validate_inputs.R       # Validação acolhedora e preparação da tabela
 │   ├── plot_growth.R           # ggplot2 com faixas, pontos, rótulos e rodapé
-│   └── ui_content.R            # Textos educativos, guia de medição, CSS
+│   ├── ui_content.R            # Textos educativos, componentes, JS e CSS
+│   ├── draft_utils.R           # Funções puras de rascunho (CSV/JSON)
+│   ├── utils.R                 # Utilitários internos
+│   ├── mod_profile.R           # Módulo 1: perfil básico
+│   ├── mod_curve.R             # Módulo 2: escolha da curva
+│   ├── mod_measurements.R      # Módulo 3: tabela reativa, resumo e validação
+│   ├── mod_draft.R             # Módulo 3b: rascunho local (CSV/localStorage)
+│   └── mod_plot.R              # Módulo 4: resumo, gráfico e PNG
 ├── man/                        # Documentação roxygen2
 ├── scripts/
 │   └── export_shinylive.R      # Staging mínimo + shinylive::export() -> docs/
@@ -334,9 +359,10 @@ tacrescendo/
 │   ├── test-age_utils.R
 │   ├── test-growth_math.R
 │   ├── test-validate_inputs.R
+│   ├── test-draft_utils.R
 │   ├── test-data.R
 │   └── test-app.R              # shinytest2
-├── app.R                       # Aplicação Shiny enxuta e reativa
+├── app.R                       # Orquestrador enxuto dos módulos Shiny
 ├── DESCRIPTION                 # Metadados e dependências (WebR/Shinylive)
 ├── NAMESPACE                   # Gerado por roxygen2
 ├── LICENSE                     # MIT (código) + nota CC BY 4.0 (conteúdo)

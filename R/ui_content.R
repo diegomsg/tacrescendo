@@ -185,6 +185,131 @@ measurement_guide_ui <- function() {
   )
 }
 
+#' Cartão de uma etapa do fluxo guiado
+#'
+#' @param number Número exibido no círculo da etapa.
+#' @param title Título da etapa.
+#' @param ... Conteúdo do cartão (tags ou módulos de UI).
+#' @return Elemento HTML.
+#' @noRd
+card_step <- function(number, title, ...) {
+  htmltools::tags$div(
+    class = "tcr-card",
+    htmltools::tags$h2(
+      class = "tcr-step-title",
+      htmltools::tags$span(class = "tcr-step-num", as.character(number)),
+      title
+    ),
+    ...
+  )
+}
+
+#' Campo de data nativo (input type=date) com binding Shiny próprio
+#'
+#' Usado no lugar de `shiny::dateInput()` porque o binding padrão envia a data
+#' de hoje mesmo quando nenhuma data foi informada, o que atrapalharia o modo
+#' "sem data de nascimento". O binding `tacrescendo.nativeDate` (em
+#' `js_handlers()`) envia `null` para o campo vazio.
+#'
+#' @param id Identificador do input (já com namespace, quando em módulo).
+#' @param label Rótulo exibido.
+#' @param value Data inicial (`Date`, "YYYY-MM-DD" ou `NULL`).
+#' @return Elemento HTML.
+#' @noRd
+date_native_input <- function(id, label, value = NULL) {
+  if (inherits(value, "Date")) {
+    value <- if (length(value) == 1 && is.na(value)) NULL else format(value, "%Y-%m-%d")
+  }
+  if (!is.null(value) &&
+      (length(value) == 0 || is.na(value) || !nzchar(as.character(value)))) {
+    value <- NULL
+  }
+  attrs <- list(
+    type = "date", id = id,
+    class = "form-control tcr-date-native"
+  )
+  if (!is.null(value)) attrs$value <- as.character(value)
+  htmltools::tags$div(
+    class = "form-group shiny-input-container",
+    htmltools::tags$label(`for` = id, class = "control-label", label),
+    do.call(htmltools::tags$input, attrs)
+  )
+}
+
+#' Rodapé do app
+#' @return Elemento HTML.
+#' @noRd
+app_footer <- function() {
+  htmltools::tags$div(
+    class = "tcr-footer",
+    "Tacrescendo \u2022 dados abertos da OMS (WHO Child Growth Standards, 2006) \u2022 c\u00f3digo MIT \u2022 conte\u00fado educativo CC BY 4.0",
+    htmltools::tags$br(),
+    "Curvas adotadas pela SBP e pelo Minist\u00e9rio da Sa\u00fade (Caderneta da Crian\u00e7a)."
+  )
+}
+
+#' Scripts JS do app (binding de data nativa e handlers de mensagens)
+#'
+#' @return Elemento `<script>`.
+#' @noRd
+js_handlers <- function() {
+  htmltools::tags$script(htmltools::HTML("
+    (function() {
+      function registerTcrNativeDate() {
+        if (!window.Shiny || !Shiny.inputBindings || window.__tcrNativeDate) return;
+        window.__tcrNativeDate = true;
+        function NativeDateBinding() {}
+        NativeDateBinding.prototype = new Shiny.InputBinding();
+        NativeDateBinding.prototype.find = function(scope) {
+          return $(scope).find('input[type=\"date\"].tcr-date-native');
+        };
+        NativeDateBinding.prototype.getId = function(el) { return el.id; };
+        NativeDateBinding.prototype.getValue = function(el) {
+          return el.value ? el.value : null;
+        };
+        NativeDateBinding.prototype.setValue = function(el, value) {
+          el.value = value || '';
+        };
+        NativeDateBinding.prototype.subscribe = function(el, callback) {
+          $(el).on('change.tcrDate input.tcrDate', function() { callback(); });
+        };
+        NativeDateBinding.prototype.unsubscribe = function(el) {
+          $(el).off('.tcrDate');
+        };
+        NativeDateBinding.prototype.receiveMessage = function(el, data) {
+          if (data && Object.prototype.hasOwnProperty.call(data, 'value')) {
+            el.value = data.value || '';
+          }
+        };
+        Shiny.inputBindings.register(new NativeDateBinding(), 'tacrescendo.nativeDate');
+      }
+      if (window.Shiny && Shiny.inputBindings) {
+        registerTcrNativeDate();
+      }
+      document.addEventListener('DOMContentLoaded', registerTcrNativeDate);
+      document.addEventListener('shiny:sessioninitialized', registerTcrNativeDate);
+    })();
+    Shiny.addCustomMessageHandler('tcr_mode', function(msg) {
+      document.body.classList.toggle('tcr-use-dates', !!(msg && msg.use_dates));
+    });
+    Shiny.addCustomMessageHandler('tcr_set_dob', function(msg) {
+      var el = document.getElementById(msg && msg.id ? msg.id : 'dob');
+      if (!el) return;
+      el.value = (msg && msg.value) ? msg.value : '';
+      el.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    Shiny.addCustomMessageHandler('tcr_save_local', function(msg) {
+      var target = (msg && msg.input_id) ? msg.input_id : 'local_saved';
+      try {
+        window.localStorage.setItem('tacrescendo_draft_v1', msg.json);
+        Shiny.setInputValue(target, Date.now(), {priority: 'event'});
+      } catch (err) {
+        Shiny.setInputValue(target, -1, {priority: 'event'});
+      }
+    });
+  "))
+}
+
 #' Folha de estilo do app
 #'
 #' CSS leve e sem dependências externas, com atenção a telas pequenas.
